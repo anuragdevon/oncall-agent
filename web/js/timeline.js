@@ -33,8 +33,9 @@ function phasesFor(ev) {
   }
 }
 
-const denied = (n) => /den(y|ied)|reject|declin|not approved|refus/i.test(n);
-const notRecovered = (n) => /not |n't|still|fail|unrecovered|unhealthy/i.test(n);
+// The recorder starts these notes with the outcome; anything else is read cautiously.
+const denied = (n) => !/^\s*approved\b/i.test(n);
+export const notRecovered = (n) => !/^\s*(recovered|healthy)\b/i.test(n);
 
 export function compile(rec) {
   const cited = new Set((rec.report?.evidence || []).map((c) => c.id));

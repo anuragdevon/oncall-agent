@@ -79,6 +79,16 @@ export function describe(rec, id) {
   return { type: id.startsWith('M:') ? 'metric' : id.startsWith('D') ? 'deploy' : id.startsWith('C') ? 'config' : 'log', service: id.startsWith('M:') ? id.slice(2).split('.')[0] : '', text: '' };
 }
 
+/** The line a tool printed for this ID, used when the recording has no separate copy of it. */
+export function printedLine(rec, id) {
+  for (const e of rec.events) {
+    if (!e.result?.refs.includes(id)) continue;
+    const ln = e.result.text.split('\n').find((x) => x.trimStart().startsWith(`${id} `));
+    if (ln) return ln.trim().slice(id.length).trim().replace(/^[\d:.TZ-]+\s+/, '').replace(/^(debug|info|warn|warning|error)\s+/i, '').replace(new RegExp(`^(${rec.services.map((s) => s.name.replace(/[^\w-]/g, '.')).join('|') || '-'}) +`), '');
+  }
+  return '';
+}
+
 /** Which service a step was looking at, or '' when it looked at everything. */
 export function serviceOf(rec, ev) {
   const names = rec.services.map((s) => s.name);

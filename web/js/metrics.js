@@ -4,6 +4,7 @@
 const ms = (t) => (typeof t === 'number' ? t : Date.parse(t));
 
 const RULES = [
+  [/^(latency|query|response|request)_p9\d/i, 'up', 6, 60], // a service's own latency is its headline
   // [pattern, direction, priority as a headline, floor for "how far is far"]
   [/p99|p95|latency|duration|response_time/i, 'up', 5, 60],
   [/error|fail|5xx|timeout|reject|refused|denied/i, 'up', 4, 2],
@@ -49,7 +50,7 @@ export function valueAt(s, t) {
 /** 0 = at its own baseline, 1 = far from it. */
 export function severity(s, v) {
   if (v == null || !s.rule) return 0;
-  const isShare = /ratio|percent|%/.test(s.unit || '') || /ratio|rate$/.test(s.name || '');
+  const isShare = /^ratio$/i.test(s.unit || '');
   const floor = isShare && s.rule.dir === 'up' && s.base <= 1 && Math.max(...s.pts.map((p) => p.v)) <= 1 ? 0.03 : s.rule.floor;
   const delta = s.rule.dir === 'up' ? v - s.base : s.base - v;
   const far = s.rule.dir === 'up' ? Math.max(Math.abs(s.base) * 2.2, s.spread * 5, floor) : Math.max(Math.abs(s.base) * 0.5, s.spread * 4, 1e-9);
@@ -67,7 +68,8 @@ export function healthAt(prepared, t) {
     const sev = severity(s, v);
     const cur = (out[s.service] ||= { sev: 0, level: 'ok', series: null, value: null, prio: -1 });
     cur.sev = Math.max(cur.sev, sev);
-    const prio = s.rule ? s.rule.prio : 0;
+    // A service in trouble shows the number that says so; otherwise its usual headline.
+    const prio = (s.rule ? s.rule.prio : 0) + (levelOf(sev) === 'ok' ? 0 : 10 + sev * 10);
     if (prio > cur.prio) { cur.prio = prio; cur.series = s; cur.value = v; }
   }
   for (const k of Object.keys(out)) out[k].level = levelOf(out[k].sev);
@@ -85,6 +87,13 @@ export function fmt(v, unit = '') {
   if (u === 'bytes') return Math.abs(v) >= 1 << 20 ? `${Math.round(v / (1 << 20))} MB` : `${Math.round(v / 1024)} kB`;
   const n = Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-GB') : trim(v.toFixed(Math.abs(v) < 10 ? 2 : 1));
   return u && u !== 'count' ? `${n} ${unit}` : n;
+}
+
+/** The few characters under a service on the map. */
+export function headline(s, v) {
+  const p = /(?:^|_)(p9\d)(?:_|$)/.exec(s.name || '');
+  const label = p && /^(latency|query|response|request|db_query)_p9/.test(s.name) ? p[1] : /error/i.test(s.name) ? 'errors' : /hit/i.test(s.name) ? 'hits' : niceName(s);
+  return `${label} ${fmt(v, s.unit)}`;
 }
 
 /** "latency_p99_ms" -> "latency p99" */

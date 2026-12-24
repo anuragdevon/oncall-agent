@@ -46,7 +46,7 @@ function metrics(at, shape) {
     for (const [name, normal] of Object.entries(set)) {
       const f = shape[`${service}.${name}`];
       const points = [];
-      for (let m = 0; m <= 30; m += 0.5) points.push({ t: at(m), v: round(f ? f(m, normal) : wobble(normal, 0.08)) });
+      for (let m = 0; m <= 30; m += 0.5) points.push({ t: at(m), v: round(Math.min(UNITS[name] === 'ratio' ? 1 : Infinity, f ? f(m, normal) : wobble(normal, name === 'hit_ratio' ? 0.02 : 0.08))) });
       list.push({ id: `M:${service}.${name}`, service, name, unit: UNITS[name], points });
     }
   }
