@@ -1,0 +1,132 @@
+{
+ "generated": "2026-12-24T12:00:00Z",
+ "replays": [
+  {
+   "file": "sample-inc-03.json",
+   "incident_id": "inc-03",
+   "alert_title": "Checkout is slow",
+   "name": "The refund that kept its connection",
+   "model": "sample-model",
+   "solved": true,
+   "held_out": false,
+   "steps": 5,
+   "featured": "crash and resume"
+  },
+  {
+   "file": "sample-inc-07.json",
+   "incident_id": "inc-07",
+   "alert_title": "Error rate spike at the gateway",
+   "name": "The night-time false alarm",
+   "model": "sample-model",
+   "solved": true,
+   "held_out": false,
+   "steps": 4,
+   "featured": "a false alarm"
+  },
+  {
+   "file": "sample-inc-11.json",
+   "incident_id": "inc-11",
+   "alert_title": "Orders are timing out",
+   "name": "The card network had a bad evening",
+   "model": "sample-model",
+   "solved": false,
+   "held_out": true,
+   "steps": 5,
+   "featured": "a wrong answer"
+  }
+ ],
+ "evals": [
+  {
+   "system": "agent",
+   "model": "sample-model",
+   "split": "dev",
+   "runs": 24,
+   "solved": 20,
+   "service": 22,
+   "cause": 21,
+   "evidence": 21,
+   "fix": 19,
+   "errors": 0,
+   "avg_steps": 6.4,
+   "avg_tokens": 48200,
+   "avg_millis": 31500,
+   "by_incident": {
+    "inc-01": 3,
+    "inc-02": 2,
+    "inc-03": 3,
+    "inc-04": 3,
+    "inc-05": 1,
+    "inc-06": 3,
+    "inc-07": 3,
+    "inc-08": 2
+   }
+  },
+  {
+   "system": "baseline",
+   "model": "sample-model",
+   "split": "dev",
+   "runs": 24,
+   "solved": 14,
+   "service": 16,
+   "cause": 15,
+   "evidence": 14,
+   "fix": 13,
+   "errors": 0,
+   "avg_steps": 1,
+   "avg_tokens": 21900,
+   "avg_millis": 9400,
+   "by_incident": {
+    "inc-01": 2,
+    "inc-02": 1,
+    "inc-03": 2,
+    "inc-04": 3,
+    "inc-05": 0,
+    "inc-06": 2,
+    "inc-07": 3,
+    "inc-08": 1
+   }
+  },
+  {
+   "system": "agent",
+   "model": "sample-model",
+   "split": "held_out",
+   "runs": 12,
+   "solved": 7,
+   "service": 9,
+   "cause": 8,
+   "evidence": 8,
+   "fix": 6,
+   "errors": 1,
+   "avg_steps": 7.1,
+   "avg_tokens": 53100,
+   "avg_millis": 35200,
+   "by_incident": {
+    "inc-09": 2,
+    "inc-10": 3,
+    "inc-11": 0,
+    "inc-12": 2
+   }
+  },
+  {
+   "system": "baseline",
+   "model": "sample-model",
+   "split": "held_out",
+   "runs": 12,
+   "solved": 8,
+   "service": 10,
+   "cause": 9,
+   "evidence": 8,
+   "fix": 7,
+   "errors": 0,
+   "avg_steps": 1,
+   "avg_tokens": 22800,
+   "avg_millis": 9900,
+   "by_incident": {
+    "inc-09": 2,
+    "inc-10": 3,
+    "inc-11": 1,
+    "inc-12": 2
+   }
+  }
+ ]
+}
