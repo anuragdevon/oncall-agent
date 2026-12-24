@@ -7,7 +7,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -128,11 +127,16 @@ func (s *Store) Create(ctx context.Context, run string, first Started) error {
 }
 
 func (s *Store) insert(ctx context.Context, tx *sql.Tx, run string, fence int64, p Payload) (Event, error) {
-	data, err := json.Marshal(p)
+	data, err := encode(p)
 	if err != nil {
 		return Event{}, err
 	}
-	ev := Event{At: s.now(), Data: p}
+	// Hand back what a later reader will see, not what was passed in: encoding can change bytes,
+	// and a live run must not know anything that a resumed one won't.
+	ev := Event{At: time.Unix(0, s.now().UnixNano())}
+	if ev.Data, err = decode(p.kind(), data); err != nil {
+		return Event{}, err
+	}
 	err = tx.QueryRowContext(ctx, `
 		INSERT INTO events (run, seq, at, fence, kind, data)
 		SELECT ?1, COALESCE(MAX(seq), 0) + 1, ?2, ?3, ?4, ?5 FROM events WHERE run = ?1

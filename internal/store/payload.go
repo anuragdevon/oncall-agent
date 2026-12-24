@@ -1,6 +1,7 @@
 package store
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"time"
@@ -168,6 +169,15 @@ func init() {
 	register[FixResult]()
 	register[NeedsHuman]()
 	register[Recheck]()
+}
+
+// encode leaves <, > and & alone, so queries stay readable in the journal and in prompts.
+func encode(p Payload) ([]byte, error) {
+	var b bytes.Buffer
+	e := json.NewEncoder(&b)
+	e.SetEscapeHTML(false)
+	err := e.Encode(p)
+	return bytes.TrimSpace(b.Bytes()), err
 }
 
 func decode(kind string, b []byte) (Payload, error) {
