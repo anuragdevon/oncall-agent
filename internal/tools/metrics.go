@@ -44,7 +44,7 @@ func (b *toolbox) listMetrics(a listMetricsArgs) agentapi.ToolResult {
 	}
 	for i, s := range found {
 		before, after := b.aroundAlert(s.Points)
-		if !p.row(fmt.Sprintf("%s %s | %s -> %s", s.ID, bare(s.Unit, 20), average(before), average(after)), s.ID) {
+		if !p.row(fmt.Sprintf("%s %s | %s -> %s", bare(s.ID, 130), bare(s.Unit, 20), average(before), average(after)), s.ID) {
 			p.linef("%d more series, narrow by service.", len(found)-i)
 			break
 		}
@@ -93,15 +93,11 @@ type getMetricsArgs struct {
 }
 
 func (b *toolbox) getMetricsTool() tool {
-	example := "M:service.metric_name"
-	if len(b.series) > 0 {
-		example = b.series[0].ID
-	}
 	return newTool("get_metrics",
 		"Summarise up to 6 metric series: average before and after the alert, minimum and maximum, the main change in level or trend, and a downsampled series.",
 		params{
 			"series": {"type": "array", "items": map[string]any{"type": "string"}, "minItems": 1, "maxItems": maxSeries,
-				"description": "IDs from list_metrics, such as " + example + "."},
+				"description": "IDs from list_metrics, such as M:orders.error_rate_pct."},
 			"since": timeParam("Earliest"),
 			"until": timeParam("Latest"),
 		}, []string{"series"}, b.getMetrics)
@@ -152,7 +148,7 @@ func (b *toolbox) getMetrics(a getMetricsArgs) agentapi.ToolResult {
 func (b *toolbox) describeSeries(series incident.Series, s span) string {
 	pts := slices.DeleteFunc(slices.Clone(series.Points), func(p incident.Point) bool { return !s.contains(p.T) })
 	var out strings.Builder
-	fmt.Fprintf(&out, "\n%s (%s), %d points\n", series.ID, bare(series.Unit, 20), len(pts))
+	fmt.Fprintf(&out, "\n%s (%s), %d points\n", bare(series.ID, 130), bare(series.Unit, 20), len(pts))
 	if len(pts) == 0 {
 		out.WriteString("  no data in this time range")
 		return out.String()

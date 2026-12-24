@@ -82,7 +82,8 @@ func serviceNames(snap *incident.Snapshot) []string {
 	for name := range snap.Config.Current {
 		set[name] = true
 	}
-	delete(set, "")
+	// Load rejects bad names; this covers snapshots built any other way.
+	maps.DeleteFunc(set, func(name string, _ bool) bool { return !incident.ValidService(name) })
 	return slices.Sorted(maps.Keys(set))
 }
 

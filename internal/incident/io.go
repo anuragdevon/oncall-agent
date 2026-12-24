@@ -9,7 +9,18 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 )
+
+// IDs and service names are shown to a model and become part of tool schemas, so a snapshot
+// may not smuggle prose into them.
+var (
+	idPattern   = regexp.MustCompile(`^(L[0-9]{1,9}|D[0-9]{1,6}|C[0-9]{1,6}|M:[A-Za-z0-9_.:/-]{1,120})$`)
+	namePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,59}$`)
+)
+
+// ValidService reports whether name is safe to show as a service name.
+func ValidService(name string) bool { return namePattern.MatchString(name) }
 
 // Load reads a snapshot directory written by Save and checks that evidence IDs are present and unique.
 func Load(dir string) (*Snapshot, error) {
@@ -88,11 +99,12 @@ func SaveTruth(path string, t *Truth) error {
 	return writeJSON(path, t)
 }
 
+// checkIDs also covers service names, for the same reason.
 func (s *Snapshot) checkIDs() error {
 	seen := map[string]bool{}
 	add := func(id string) error {
-		if id == "" {
-			return errors.New("evidence with an empty id")
+		if !idPattern.MatchString(id) {
+			return fmt.Errorf("malformed evidence id %q", id)
 		}
 		if seen[id] {
 			return fmt.Errorf("duplicate evidence id %q", id)
@@ -100,18 +112,33 @@ func (s *Snapshot) checkIDs() error {
 		seen[id] = true
 		return nil
 	}
-	var errs []error
+	service := func(name string) error {
+		if !ValidService(name) {
+			return fmt.Errorf("malformed service name %q", name)
+		}
+		return nil
+	}
+	errs := []error{service(s.Meta.Alert.Service)}
+	for _, v := range s.Meta.Services {
+		errs = append(errs, service(v.Name))
+		for _, d := range v.DependsOn {
+			errs = append(errs, service(d))
+		}
+	}
 	for _, l := range s.Logs {
-		errs = append(errs, add(l.ID))
+		errs = append(errs, add(l.ID), service(l.Service))
 	}
 	for _, m := range s.Metrics {
-		errs = append(errs, add(m.ID))
+		errs = append(errs, add(m.ID), service(m.Service))
 	}
 	for _, d := range s.Deploys {
-		errs = append(errs, add(d.ID))
+		errs = append(errs, add(d.ID), service(d.Service))
 	}
 	for _, c := range s.Config.Changes {
-		errs = append(errs, add(c.ID))
+		errs = append(errs, add(c.ID), service(c.Service))
+	}
+	for name := range s.Config.Current {
+		errs = append(errs, service(name))
 	}
 	return errors.Join(errs...)
 }
