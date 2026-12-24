@@ -121,15 +121,17 @@ func (r *runner) afterFailure(ctx context.Context, kind model.Kind, cause error)
 	if e, ok := errors.AsType[*model.Error](cause); ok {
 		after = e.RetryAfter
 	}
+	var until time.Time
+	if after > 0 {
+		until = time.Now().Add(after)
+	}
 	switch {
 	case kind == model.Permanent:
 		return pause(StatusModelError, time.Time{})
 	case kind == model.RateLimited && (after == 0 || after > maxBackoff || r.st.failures >= maxFailures):
-		var until time.Time
-		if after > 0 {
-			until = time.Now().Add(after)
-		}
 		return pause(StatusRateLimited, until)
+	case after > maxBackoff:
+		return pause(StatusModelUnavailable, until)
 	case r.st.failures >= maxFailures:
 		return pause(StatusModelUnavailable, time.Time{})
 	}

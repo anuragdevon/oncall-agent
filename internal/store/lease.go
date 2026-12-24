@@ -20,13 +20,16 @@ type Lease struct {
 
 func (l *Lease) Fence() int64 { return l.fence }
 
+// maxLease is longer than any lease in use. One that ends later was written while the clock was wrong.
+const maxLease = 10 * time.Minute
+
 // Acquire takes the run if nobody holds it, or if the holder's lease has expired.
 func (s *Store) Acquire(ctx context.Context, run string, ttl time.Duration) (*Lease, error) {
 	now := s.now()
 	l := &Lease{s: s, run: run, ttl: ttl}
 	err := s.db.QueryRowContext(ctx, `
-		UPDATE runs SET fence = fence + 1, lease_until = ? WHERE id = ? AND lease_until <= ?
-		RETURNING fence`, now.Add(ttl).UnixNano(), run, now.UnixNano()).Scan(&l.fence)
+		UPDATE runs SET fence = fence + 1, lease_until = ? WHERE id = ? AND (lease_until <= ? OR lease_until > ?)
+		RETURNING fence`, now.Add(ttl).UnixNano(), run, now.UnixNano(), now.Add(max(ttl, maxLease)).UnixNano()).Scan(&l.fence)
 	if !errors.Is(err, sql.ErrNoRows) {
 		return l, err
 	}

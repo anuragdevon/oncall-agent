@@ -20,22 +20,26 @@ import (
 
 // Target is the live system a fix acts on.
 //
-// Apply must be idempotent by key: a second call with a key that already took effect does
-// nothing. Applied must return an error, never a guess, when it can't tell.
+// Plan says what the fix would do now, and names the system. Apply must refuse, with nothing done,
+// if that no longer matches want. It must be idempotent by key: a second call with a key that already
+// took effect does nothing. Applied must return an error, never a guess, when it can't tell; a fix
+// that is half done or still running is such a case.
 type Target interface {
-	Apply(ctx context.Context, key string, f incident.Fix) error
+	Plan(ctx context.Context, f incident.Fix) (incident.Plan, error)
+	Apply(ctx context.Context, key string, f incident.Fix, want incident.Plan) error
 	Applied(ctx context.Context, key string) (bool, error)
 	Healthy(ctx context.Context) (bool, string, error)
 }
 
 type Deps struct {
 	Store    *store.Store
-	Target   Target // not needed to approve or deny
+	Target   Target // not needed to deny or settle
 	Snapshot incident.Snapshot
 	Observe  func(replay.Event)
 
 	HealthEvery time.Duration // default 1s
-	HealthFor   time.Duration // default 30s
+	ClearFor    time.Duration // how long the alert must stay clear; default 40s
+	HealthFor   time.Duration // when to give up; default 2m
 	LeaseTTL    time.Duration // default 15s
 }
 
@@ -60,25 +64,32 @@ var (
 	ErrNotApproved  = errors.New("the fix has not been approved")
 	ErrDifferentFix = errors.New("that is not the fix this run proposes")
 	ErrAlreadySent  = errors.New("the fix has already been sent")
+	ErrOtherTarget  = errors.New("the fix was approved for a different system")
+	ErrPlanChanged  = errors.New("the system changed since you were asked, so the fix would now do something else")
 	ErrNotInDoubt   = errors.New("the outcome of this fix is not in doubt")
 )
 
-const (
-	healthyInARow = 2 // one good check can be luck
-	askTimeout    = 10 * time.Second
-)
+const askTimeout = 10 * time.Second
 
-// Approve records a person's approval of exactly fix, which must be the one the run proposes.
-func Approve(ctx context.Context, d Deps, runID string, fix incident.Fix, by string) error {
-	return decide(ctx, d, runID, fix, by, true)
+// Approve records a person's approval of exactly fix, which must be the one the run proposes, doing
+// exactly plan, which must be what they were shown.
+func Approve(ctx context.Context, d Deps, runID string, fix incident.Fix, plan incident.Plan, by string) error {
+	now, err := d.Target.Plan(ctx, fix)
+	if err != nil {
+		return err
+	}
+	if now != plan || plan.Target == "" {
+		return ErrPlanChanged
+	}
+	return decide(ctx, d, runID, fix, plan, by, true)
 }
 
 // Deny records a refusal. It also withdraws an earlier approval, unless the fix was already sent.
 func Deny(ctx context.Context, d Deps, runID string, fix incident.Fix, by string) error {
-	return decide(ctx, d, runID, fix, by, false)
+	return decide(ctx, d, runID, fix, incident.Plan{}, by, false)
 }
 
-func decide(ctx context.Context, d Deps, runID string, fix incident.Fix, by string, approve bool) error {
+func decide(ctx context.Context, d Deps, runID string, fix incident.Fix, plan incident.Plan, by string, approve bool) error {
 	if strings.TrimSpace(by) == "" {
 		return errors.New("a decision needs the name of the person making it")
 	}
@@ -98,7 +109,7 @@ func decide(ctx context.Context, d Deps, runID string, fix incident.Fix, by stri
 			return err
 		}
 	}
-	return s.record(store.Approval{Fix: s.fix, Key: s.key, Approved: approve, By: by})
+	return s.record(store.Approval{Fix: s.fix, Key: s.key, Approved: approve, By: by, Plan: plan})
 }
 
 // Settle records a person's answer when a fix ended in needs_human. If they say it did not run,
@@ -153,7 +164,8 @@ func (s *session) execute() (*Outcome, error) {
 			return out, err
 		}
 	}
-	if s.recheck == nil {
+	// An unhealthy recheck isn't final: the system may have needed longer.
+	if s.recheck == nil || !s.recheck.Healthy {
 		if err := s.checkHealth(); err != nil {
 			return nil, err
 		}
@@ -167,6 +179,13 @@ func (s *session) execute() (*Outcome, error) {
 
 // apply returns a nil outcome once the fix is known to have run.
 func (s *session) apply() (*Outcome, error) {
+	if !s.approved && !s.sent {
+		return nil, ErrNotApproved
+	}
+	// Another system has never seen this key, so its "not applied" would prove nothing.
+	if err := s.sameTarget(); err != nil {
+		return nil, err
+	}
 	if s.sent {
 		done, out, err := s.askTarget("after a crash")
 		if done || out != nil || err != nil {
@@ -180,11 +199,14 @@ func (s *session) apply() (*Outcome, error) {
 		return nil, err
 	}
 	// The intent is fenced: a worker that has lost the run stops here, before touching anything.
-	if err := s.record(store.FixIntent{Key: s.key, Fix: s.fix}); err != nil {
+	healthCtx, cancel := context.WithTimeout(s.ctx, askTimeout)
+	clear, _, healthErr := s.Target.Healthy(healthCtx)
+	cancel()
+	if err := s.record(store.FixIntent{Key: s.key, Fix: s.fix, Plan: s.plan, AlreadyClear: clear && healthErr == nil}); err != nil {
 		return nil, err
 	}
 	start := time.Now()
-	applyErr := s.Target.Apply(s.ctx, s.key, s.fix)
+	applyErr := s.Target.Apply(s.ctx, s.key, s.fix, s.plan)
 	if s.ctx.Err() != nil {
 		return nil, context.Cause(s.ctx) // the outcome stays open and the next Execute asks
 	}
@@ -202,6 +224,19 @@ func (s *session) apply() (*Outcome, error) {
 		return nil, err
 	}
 	return s.outcome(StatusFailed, note), nil
+}
+
+func (s *session) sameTarget() error {
+	ctx, cancel := context.WithTimeout(s.ctx, askTimeout)
+	defer cancel()
+	now, err := s.Target.Plan(ctx, s.fix)
+	if err != nil {
+		return fmt.Errorf("asking the system what the fix would do: %w", err)
+	}
+	if now.Target != s.plan.Target {
+		return ErrOtherTarget
+	}
+	return nil
 }
 
 // askTarget finds out whether a sent fix took effect. An outcome means nobody can tell.
@@ -226,11 +261,14 @@ func (s *session) askTarget(when string) (done bool, _ *Outcome, _ error) {
 	return false, nil, nil
 }
 
+// checkHealth wants an unbroken clear spell, because some faults come and go: a leaking service looks
+// healthy for a while after every crash.
 func (s *session) checkHealth() error {
 	start := time.Now()
-	streak, note := 0, ""
+	var since time.Time // when the current clear spell began
+	healthy, note := false, ""
 	for {
-		callCtx, cancel := context.WithTimeout(s.ctx, s.HealthFor)
+		callCtx, cancel := context.WithTimeout(s.ctx, askTimeout)
 		ok, detail, err := s.Target.Healthy(callCtx)
 		cancel()
 		if s.ctx.Err() != nil {
@@ -240,10 +278,14 @@ func (s *session) checkHealth() error {
 		if err != nil {
 			ok, note = false, "health check failed: "+err.Error()
 		}
-		if streak++; !ok {
-			streak = 0
+		switch {
+		case !ok:
+			since = time.Time{}
+		case since.IsZero():
+			since = time.Now()
 		}
-		if streak >= healthyInARow || time.Since(start) >= s.HealthFor {
+		healthy = ok && time.Since(since) >= s.ClearFor
+		if healthy || time.Since(start) >= s.HealthFor {
 			break
 		}
 		select {
@@ -252,12 +294,17 @@ func (s *session) checkHealth() error {
 		case <-time.After(s.HealthEvery):
 		}
 	}
-	healthy := streak >= healthyInARow
-	prefix := "not recovered: "
-	if healthy {
-		prefix = "recovered: "
+	switch {
+	case healthy && s.clear:
+		note = fmt.Sprintf("recovered: %s, clear for %s; it had already cleared before the fix, so this doesn't show the fix was the reason", note, s.ClearFor)
+	case healthy:
+		note = fmt.Sprintf("recovered: %s, clear for %s", note, s.ClearFor)
+	case !since.IsZero():
+		note = fmt.Sprintf("not recovered: clear only since %s ago: %s", time.Since(since).Round(time.Second), note)
+	default:
+		note = "not recovered: " + note
 	}
-	return s.record(store.Recheck{Healthy: healthy, Note: prefix + note, Millis: time.Since(start).Milliseconds()})
+	return s.record(store.Recheck{Healthy: healthy, Note: note, Millis: time.Since(start).Milliseconds()})
 }
 
 func describe(f incident.Fix) string {

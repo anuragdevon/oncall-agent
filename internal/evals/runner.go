@@ -113,7 +113,8 @@ func Run(ctx context.Context, systems []System, cases []Case, o Options) error {
 			for j := range ch {
 				begin := time.Now()
 				out, err := j.sys.Investigate(ctx, j.c.Snap, j.trial)
-				if errors.Is(err, ErrPaused) || ctx.Err() != nil {
+				// An error means the trial couldn't be run, which says nothing about the system.
+				if err != nil || ctx.Err() != nil {
 					cancel(err)
 					continue
 				}
@@ -123,10 +124,7 @@ func Run(ctx context.Context, systems []System, cases []Case, o Options) error {
 					Report: out.Report, Steps: out.Steps, Usage: out.Usage,
 					Millis: time.Since(begin).Milliseconds(), RunID: out.RunID,
 				}
-				switch {
-				case err != nil:
-					res.Error = err.Error()
-				case out.Report == nil:
+				if out.Report == nil {
 					res.Error = "no report: " + out.Status
 				}
 				mu.Lock()

@@ -48,23 +48,32 @@ func TestBreakAndFix(t *testing.T) {
 			srv := httptest.NewServer(st.Handler())
 			defer srv.Close()
 			c := Dial(srv.URL)
-			if c.Applied("run-1/fix") {
+			if ok, err := c.Applied(ctx, "run-1/fix"); ok || err != nil {
 				t.Error("applied before it was asked for")
 			}
-			if err := c.Apply(ctx, "run-1/fix", sc.fix); err != nil {
+			plan, err := c.Plan(ctx, sc.fix)
+			if err != nil {
 				t.Fatal(err)
 			}
-			if !c.Applied("run-1/fix") {
+			for name, bad := range map[string]incident.Plan{"no plan": {}, "another shop": {Target: "x", From: plan.From, To: plan.To}, "an older release": {Target: plan.Target, From: "v0", To: plan.To}} {
+				if err := c.Apply(ctx, "run-1/fix", sc.fix, bad); err == nil {
+					t.Errorf("ran with %s", name)
+				}
+			}
+			if err := c.Apply(ctx, "run-1/fix", sc.fix, plan); err != nil {
+				t.Fatal(err)
+			}
+			if ok, err := c.Applied(ctx, "run-1/fix"); !ok || err != nil {
 				t.Error("not recorded as applied")
 			}
 			pid := st.proc(sc.fix.Service).cmd.Process.Pid
-			if err := c.Apply(ctx, "run-1/fix", sc.fix); err != nil {
+			if err := c.Apply(ctx, "run-1/fix", sc.fix, plan); err != nil {
 				t.Errorf("repeat: %v", err)
 			}
 			if again := st.proc(sc.fix.Service); sc.cause != "memory_leak" && again.cmd.Process.Pid != pid {
 				t.Error("repeating a key ran the fix twice")
 			}
-			if err := c.Apply(ctx, "run-1/fix", incident.Fix{Kind: incident.FixNone}); err == nil {
+			if err := c.Apply(ctx, "run-1/fix", incident.Fix{Kind: incident.FixNone}, plan); err == nil {
 				t.Error("a used key accepted a different fix")
 			}
 			if err := c.WaitHealthy(ctx); err != nil {
@@ -78,8 +87,10 @@ func TestBreakAndFix(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer again.Close()
-			if !again.Applied("run-1/fix") || again.Applied("run-2/fix") {
-				t.Error("applied keys did not survive a restart")
+			one, _ := again.Applied(ctx, "run-1/fix")
+			two, _ := again.Applied(ctx, "run-2/fix")
+			if now, err := again.Plan(ctx, sc.fix); !one || two || err != nil || now.Target != plan.Target {
+				t.Error("applied keys or the shop's ID did not survive a restart")
 			}
 		})
 	}

@@ -19,6 +19,9 @@ type session struct {
 	fix incident.Fix
 	key string
 
+	plan  incident.Plan // what the person approved
+	clear bool          // the alert had cleared before the fix was sent
+
 	approved bool
 	sent     bool   // an intent has no known outcome
 	doubt    string // set when the target couldn't say either
@@ -32,7 +35,10 @@ func open(ctx context.Context, d Deps, runID string) (*session, error) {
 		d.HealthEvery = time.Second
 	}
 	if d.HealthFor <= 0 {
-		d.HealthFor = 30 * time.Second
+		d.HealthFor = 2 * time.Minute
+	}
+	if d.ClearFor <= 0 {
+		d.ClearFor = 40 * time.Second
 	}
 	if d.LeaseTTL <= 0 {
 		d.LeaseTTL = 15 * time.Second
@@ -74,11 +80,11 @@ func (s *session) fold(p store.Payload) {
 		s.stopped = true
 	case store.Approval:
 		if d.Key == s.key {
-			s.approved = d.Approved
+			s.approved, s.plan = d.Approved, d.Plan
 		}
 	case store.FixIntent:
 		if d.Key == s.key {
-			s.sent, s.doubt = true, ""
+			s.sent, s.doubt, s.clear = true, "", d.AlreadyClear
 		}
 	case store.NeedsHuman:
 		if d.Key == s.key {

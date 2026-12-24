@@ -1,6 +1,7 @@
 package shop
 
 import (
+	"crypto/rand"
 	"maps"
 	"os"
 	"path/filepath"
@@ -117,7 +118,7 @@ func (sc *scenario) orderCount() int {
 
 func (sc *scenario) initialState(at time.Time) state {
 	st := state{
-		Incident: sc.id, Versions: maps.Clone(defaultVersions), Config: settings{}, Applied: map[string]*appliedFix{},
+		ID: rand.Text(), Incident: sc.id, Versions: maps.Clone(defaultVersions), Config: settings{}, Applied: map[string]*appliedFix{},
 	}
 	for svc, kv := range defaultConfig {
 		st.Config[svc] = maps.Clone(kv)

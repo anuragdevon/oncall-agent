@@ -68,18 +68,36 @@ func TestControlRefusals(t *testing.T) {
 			if resp.StatusCode != c.want {
 				t.Errorf("status %d, want %d", resp.StatusCode, c.want)
 			}
-			if st.Applied("k") {
+			if ok, _ := st.Applied(t.Context(), "k"); ok {
 				t.Fatal("the fix went through")
 			}
 		})
 	}
 
 	c := Dial(srv.URL)
-	if err := c.Apply(t.Context(), "k", incident.Fix{Kind: incident.FixNone}); err != nil {
+	plan, err := c.Plan(t.Context(), incident.Fix{Kind: incident.FixNone})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Apply(t.Context(), "k", incident.Fix{Kind: incident.FixNone}, plan); err != nil {
 		t.Errorf("the real client was refused: %v", err)
 	}
-	if ok, err := c.CheckApplied(t.Context(), "k"); !ok || err != nil {
-		t.Errorf("CheckApplied = %v, %v", ok, err)
+	if ok, err := c.Applied(t.Context(), "k"); !ok || err != nil {
+		t.Errorf("Applied = %v, %v", ok, err)
+	}
+}
+
+// A fix that began but never finished may have changed something, so "no" would be a guess.
+func TestAHalfDoneFixIsNotReportedAsNotRun(t *testing.T) {
+	st := &Stack{st: state{Applied: map[string]*appliedFix{"half": {}, "done": {Done: true}}}}
+	if ok, err := st.Applied(t.Context(), "half"); ok || err == nil {
+		t.Errorf("half done: %v, %v", ok, err)
+	}
+	if ok, err := st.Applied(t.Context(), "done"); !ok || err != nil {
+		t.Errorf("done: %v, %v", ok, err)
+	}
+	if ok, err := st.Applied(t.Context(), "never"); ok || err != nil {
+		t.Errorf("never sent: %v, %v", ok, err)
 	}
 }
 

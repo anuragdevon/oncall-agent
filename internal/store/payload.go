@@ -93,15 +93,19 @@ type Concluded struct {
 
 // Approval is one person's decision on one exact fix.
 type Approval struct {
-	Fix      incident.Fix `json:"fix"`
-	Key      string       `json:"key"`
-	Approved bool         `json:"approved"`
-	By       string       `json:"by"`
+	Fix      incident.Fix  `json:"fix"`
+	Key      string        `json:"key"`
+	Approved bool          `json:"approved"`
+	By       string        `json:"by"`
+	Plan     incident.Plan `json:"plan,omitzero"`
 }
 
 type FixIntent struct {
-	Key string       `json:"key"`
-	Fix incident.Fix `json:"fix"`
+	Key  string        `json:"key"`
+	Fix  incident.Fix  `json:"fix"`
+	Plan incident.Plan `json:"plan,omitzero"`
+	// AlreadyClear: the alert had cleared before the fix was sent, so recovery proves nothing about it.
+	AlreadyClear bool `json:"already_clear,omitempty"`
 }
 
 type FixResult struct {

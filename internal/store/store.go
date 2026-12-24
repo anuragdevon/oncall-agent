@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -82,7 +83,13 @@ func Open(path string) (*Store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	if _, err := db.Exec(schema); err != nil {
+	_, err = db.Exec(schema)
+	// Turning on WAL in a new file can fail at once, despite the timeout, if others do it too.
+	for try := 0; try < 100 && err != nil && strings.Contains(err.Error(), "SQLITE_BUSY"); try++ {
+		time.Sleep(50 * time.Millisecond)
+		_, err = db.Exec(schema)
+	}
+	if err != nil {
 		db.Close()
 		return nil, fmt.Errorf("open journal %s: %w", path, err)
 	}

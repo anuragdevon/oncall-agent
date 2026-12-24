@@ -20,8 +20,8 @@
 //	defer st.Close()
 //	alert, err := st.WaitAlert(ctx)            // the alert has fired
 //	snap, err := st.Capture(ctx)               // waits for the evidence window, then freezes it
-//	err = st.Apply(ctx, key, fix)              // safe to repeat with the same key
-//	done := st.Applied(key)                    // did an earlier attempt finish?
+//	err = st.Apply(ctx, key, fix, plan)        // safe to repeat with the same key
+//	done, err := st.Applied(ctx, key)          // did an earlier attempt finish?
 //	ok, why := st.Healthy(ctx)                 // has the alert condition cleared?
 //	err = st.WaitHealthy(ctx)                  // or wait for it
 //

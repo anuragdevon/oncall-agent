@@ -115,3 +115,11 @@ type Fix struct {
 	Value   string  `json:"value,omitempty"`
 	Reason  string  `json:"reason,omitempty"`
 }
+
+// Plan is what running a fix would do on one live system right now. An approval covers a plan, not
+// just a fix: "roll back" means something else after the next release, or on another system.
+type Plan struct {
+	Target string `json:"target"` // the live system's own ID, which survives its restarts
+	From   string `json:"from,omitempty"`
+	To     string `json:"to,omitempty"`
+}

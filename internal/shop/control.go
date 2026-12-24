@@ -18,8 +18,9 @@ import (
 )
 
 type fixRequest struct {
-	Key string       `json:"key"`
-	Fix incident.Fix `json:"fix"`
+	Key  string        `json:"key"`
+	Fix  incident.Fix  `json:"fix"`
+	Plan incident.Plan `json:"plan"`
 }
 
 type healthReply struct {
@@ -31,7 +32,7 @@ type appliedReply struct {
 	Applied bool `json:"applied"`
 }
 
-// Handler exposes a stack to Client: POST /fix, GET /applied, GET /health, GET /snapshot.
+// Handler exposes a stack to Client: POST /fix, GET /plan, GET /applied, GET /health, GET /snapshot.
 //
 // It has no password, so it guards against the one untrusted party that can reach a loopback port:
 // a web page in the user's browser. The Host header must be the loopback address being served, which
@@ -59,14 +60,28 @@ func (s *Stack) Handler() http.Handler {
 			return
 		}
 		// A fix that has begun is finished even if the caller dies: that is what the key is for.
-		if err := s.Apply(context.WithoutCancel(r.Context()), in.Key, in.Fix); err != nil {
+		if err := s.Apply(context.WithoutCancel(r.Context()), in.Key, in.Fix, in.Plan); err != nil {
 			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
 			return
 		}
 		writeBody(w, 200, appliedReply{true})
 	})
 	mux.HandleFunc("GET /applied", func(w http.ResponseWriter, r *http.Request) {
-		writeBody(w, 200, appliedReply{s.Applied(r.URL.Query().Get("key"))})
+		done, err := s.Applied(r.Context(), r.URL.Query().Get("key"))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		writeBody(w, 200, appliedReply{done})
+	})
+	mux.HandleFunc("GET /plan", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		p, err := s.Plan(r.Context(), incident.Fix{Kind: incident.FixKind(q.Get("kind")), Service: q.Get("service"), Key: q.Get("key"), Value: q.Get("value")})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+			return
+		}
+		writeBody(w, 200, p)
 	})
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		ok, why := s.Healthy(r.Context())
@@ -124,17 +139,18 @@ func Dial(addr string) *Client {
 	return &Client{strings.TrimRight(addr, "/"), &http.Client{Timeout: 40 * time.Second}}
 }
 
-func (c *Client) Apply(ctx context.Context, key string, f incident.Fix) error {
-	return c.do(ctx, "POST", "/fix", fixRequest{key, f}, nil)
+func (c *Client) Plan(ctx context.Context, f incident.Fix) (incident.Plan, error) {
+	var out incident.Plan
+	q := url.Values{"kind": {string(f.Kind)}, "service": {f.Service}, "key": {f.Key}, "value": {f.Value}}
+	err := c.do(ctx, "GET", "/plan?"+q.Encode(), nil, &out)
+	return out, err
 }
 
-// Applied is false when the shop can't be reached; use CheckApplied to tell the two apart.
-func (c *Client) Applied(key string) bool {
-	ok, _ := c.CheckApplied(context.Background(), key)
-	return ok
+func (c *Client) Apply(ctx context.Context, key string, f incident.Fix, want incident.Plan) error {
+	return c.do(ctx, "POST", "/fix", fixRequest{key, f, want}, nil)
 }
 
-func (c *Client) CheckApplied(ctx context.Context, key string) (bool, error) {
+func (c *Client) Applied(ctx context.Context, key string) (bool, error) {
 	var out appliedReply
 	err := c.do(ctx, "GET", "/applied?key="+url.QueryEscape(key), nil, &out)
 	return out.Applied, err

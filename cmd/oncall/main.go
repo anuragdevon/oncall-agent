@@ -23,6 +23,7 @@ const usage = `usage: oncall <command> [flags]
   investigate -live 127.0.0.1:7341 find the cause in a running shop (see: shop run)
   resume -run ID                   continue after a crash or a rate limit
   approve -run ID -live ADDR       review the suggested fix, run it, check recovery
+  settle -run ID -ran yes|no       say whether a fix ran, when nobody could tell
   mcp -incident inc-01             serve the investigation tools over stdio
   eval                             score the agent and the baseline
   export                           write recordings and results for the web page
@@ -36,7 +37,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	cmds := map[string]func(context.Context, []string) error{
-		"investigate": investigate, "resume": resume, "approve": approve, "mcp": serveMCP,
+		"investigate": investigate, "resume": resume, "approve": approve, "settle": settle, "mcp": serveMCP,
 		"eval": eval, "export": export, "report": report,
 	}
 	if len(os.Args) < 2 || cmds[os.Args[1]] == nil {

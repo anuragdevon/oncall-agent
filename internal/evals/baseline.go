@@ -49,8 +49,13 @@ func (b Baseline) Investigate(ctx context.Context, snap *incident.Snapshot, _ in
 	req := agentapi.Request{System: baselineSystem(), Prompt: p.String(), Schema: reportSchema()}
 	res, err := b.M.Complete(ctx, req)
 	// The agent may repair a malformed reply, so the baseline gets the same chance.
+	used := res.Usage
 	for try := 0; try < 2 && model.KindOf(err) == model.BadReply; try++ {
 		res, err = b.M.Complete(ctx, req)
+		used.Add(res.Usage)
+	}
+	if model.KindOf(err) == model.BadReply {
+		return Outcome{Seen: seen, Steps: 1, Usage: used, Status: "no usable reply"}, nil
 	}
 	if err != nil {
 		if b.Paused != nil && b.Paused(err) {
@@ -58,7 +63,7 @@ func (b Baseline) Investigate(ctx context.Context, snap *incident.Snapshot, _ in
 		}
 		return Outcome{Status: "model error"}, err
 	}
-	out := Outcome{Seen: seen, Steps: 1, Usage: res.Usage}
+	out := Outcome{Seen: seen, Steps: 1, Usage: used}
 	var rep agentapi.Report
 	if err := json.Unmarshal(res.JSON, &rep); err != nil {
 		out.Status = "reply was not a report"

@@ -25,6 +25,8 @@ var snap = incident.Snapshot{
 
 var restart = incident.Fix{Kind: incident.FixRestart, Service: "db", Reason: "stuck"}
 
+var plan = incident.Plan{Target: "shop-1", From: "2", To: "1"}
+
 // fakeTarget doesn't deduplicate by key, so a double apply is visible.
 type fakeTarget struct {
 	applies    []string
@@ -33,9 +35,12 @@ type fakeTarget struct {
 	appliedErr error
 	health     []bool // consumed one per check; the last one repeats
 	onApply    func()
+	plan       incident.Plan
 }
 
-func (f *fakeTarget) Apply(_ context.Context, key string, _ incident.Fix) error {
+func (f *fakeTarget) Plan(context.Context, incident.Fix) (incident.Plan, error) { return f.plan, nil }
+
+func (f *fakeTarget) Apply(_ context.Context, key string, _ incident.Fix, _ incident.Plan) error {
 	if f.onApply != nil {
 		f.onApply()
 	}
@@ -76,8 +81,8 @@ func setup(t *testing.T, fix incident.Fix) (Deps, *fakeTarget) {
 		t.Fatal(err)
 	}
 	put(t, s, store.Concluded{Report: agentapi.Report{Service: "db", Fix: fix}})
-	target := &fakeTarget{health: []bool{true}}
-	return Deps{Store: s, Target: target, Snapshot: snap, HealthEvery: time.Millisecond, HealthFor: 200 * time.Millisecond}, target
+	target := &fakeTarget{health: []bool{true}, plan: plan}
+	return Deps{Store: s, Target: target, Snapshot: snap, HealthEvery: time.Millisecond, ClearFor: 3 * time.Millisecond, HealthFor: 200 * time.Millisecond}, target
 }
 
 func put(t *testing.T, s *store.Store, ps ...store.Payload) {
@@ -101,7 +106,7 @@ func TestApprovedFixRunsAndIsRechecked(t *testing.T) {
 	target.health = []bool{false, true, false, true, true}
 	var seen []string
 	d.Observe = func(e replay.Event) { seen = append(seen, string(e.Kind)) }
-	if err := Approve(t.Context(), d, "r1", restart, "ana"); err != nil {
+	if err := Approve(t.Context(), d, "r1", restart, plan, "ana"); err != nil {
 		t.Fatal(err)
 	}
 	out, err := Execute(t.Context(), d, "r1")
@@ -125,11 +130,11 @@ func TestNothingRunsWithoutApproval(t *testing.T) {
 		"no decision": func(*testing.T, Deps) {},
 		"denied":      func(t *testing.T, d Deps) { must(t, Deny(t.Context(), d, "r1", restart, "ana")) },
 		"approval withdrawn": func(t *testing.T, d Deps) {
-			must(t, Approve(t.Context(), d, "r1", restart, "ana"))
+			must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
 			must(t, Deny(t.Context(), d, "r1", restart, "bo"))
 		},
 		"another fix approved": func(t *testing.T, d Deps) {
-			if err := Approve(t.Context(), d, "r1", other, "ana"); !errors.Is(err, ErrDifferentFix) {
+			if err := Approve(t.Context(), d, "r1", other, plan, "ana"); !errors.Is(err, ErrDifferentFix) {
 				t.Errorf("approving a fix nobody proposed: %v", err)
 			}
 			// Even an approval forced into the journal must not carry over.
@@ -162,7 +167,7 @@ func must(t *testing.T, err error) {
 
 func TestApprovalNeedsAName(t *testing.T) {
 	d, _ := setup(t, restart)
-	if err := Approve(t.Context(), d, "r1", restart, " "); err == nil {
+	if err := Approve(t.Context(), d, "r1", restart, plan, " "); err == nil {
 		t.Error("an anonymous approval was accepted")
 	}
 }
@@ -183,7 +188,7 @@ func TestAfterACrashTheTargetIsAskedFirst(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			d, target := setup(t, restart)
-			must(t, Approve(t.Context(), d, "r1", restart, "ana"))
+			must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
 			put(t, d.Store, store.FixIntent{Key: key, Fix: restart})
 			if tt.landed {
 				target.applies = []string{key}
@@ -200,7 +205,7 @@ func TestAfterACrashTheTargetIsAskedFirst(t *testing.T) {
 func TestAPersonCanSettleAnUnknownOutcome(t *testing.T) {
 	for _, applied := range []bool{true, false} {
 		d, target := setup(t, restart)
-		must(t, Approve(t.Context(), d, "r1", restart, "ana"))
+		must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
 		target.applyErr, target.appliedErr = errors.New("timeout"), errors.New("down")
 		if err := Settle(t.Context(), d, "r1", applied, "ana"); err == nil {
 			t.Error("settled a fix that was never in doubt")
@@ -226,7 +231,7 @@ func TestAPersonCanSettleAnUnknownOutcome(t *testing.T) {
 
 func TestFailedApplyIsCheckedNotAssumed(t *testing.T) {
 	d, target := setup(t, restart)
-	must(t, Approve(t.Context(), d, "r1", restart, "ana"))
+	must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
 	target.applyErr = errors.New("connection reset")
 	out, err := Execute(t.Context(), d, "r1")
 	if err != nil || out.Status != StatusFailed || !strings.Contains(out.Note, "connection reset") {
@@ -242,16 +247,63 @@ func TestFixThatDoesNotHelpIsReported(t *testing.T) {
 	d, target := setup(t, restart)
 	target.health = []bool{false}
 	d.HealthFor = 20 * time.Millisecond
-	must(t, Approve(t.Context(), d, "r1", restart, "ana"))
+	must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
 	out, err := Execute(t.Context(), d, "r1")
 	if err != nil || out.Status != StatusNotRecovered || !strings.Contains(out.Note, "error rate") {
 		t.Fatalf("outcome = %+v, %v", out, err)
 	}
 }
 
+// A crash-looping service looks fine between crashes, so short clear spells must not count.
+func TestAFlickeringSystemHasNotRecovered(t *testing.T) {
+	d, target := setup(t, restart)
+	target.health = nil
+	for range 500 {
+		target.health = append(target.health, true, true, true, false)
+	}
+	d.ClearFor, d.HealthFor = time.Second, 100*time.Millisecond
+	must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
+	if out, err := Execute(t.Context(), d, "r1"); err != nil || out.Status != StatusNotRecovered {
+		t.Fatalf("outcome = %+v, %v", out, err)
+	}
+	// It isn't final: asking again checks again, without sending the fix again.
+	target.health, d.ClearFor = []bool{true}, 3*time.Millisecond
+	if out, err := Execute(t.Context(), d, "r1"); err != nil || out.Status != StatusRecovered || len(target.applies) != 1 {
+		t.Fatalf("later: %+v, %v, applies %v", out, err, target.applies)
+	}
+}
+
+func TestRecoveryBeforeTheFixIsNotCredited(t *testing.T) {
+	d, _ := setup(t, restart)
+	must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
+	if out, err := Execute(t.Context(), d, "r1"); err != nil || !strings.Contains(out.Note, "already cleared before the fix") {
+		t.Fatalf("outcome = %+v, %v", out, err)
+	}
+}
+
+func TestAnApprovalBelongsToOneSystemAndOneChange(t *testing.T) {
+	other := incident.Plan{Target: "shop-2", From: "2", To: "1"}
+	for _, sent := range []bool{false, true} {
+		d, target := setup(t, restart)
+		must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
+		if sent {
+			put(t, d.Store, store.FixIntent{Key: Key("r1", restart), Fix: restart, Plan: plan})
+		}
+		target.plan = other
+		if _, err := Execute(t.Context(), d, "r1"); !errors.Is(err, ErrOtherTarget) || len(target.applies) != 0 {
+			t.Errorf("sent=%v: err = %v, applies %v", sent, err, target.applies)
+		}
+	}
+	d, target := setup(t, restart)
+	target.plan.From = "3" // released while the person was reading
+	if err := Approve(t.Context(), d, "r1", restart, plan, "ana"); !errors.Is(err, ErrPlanChanged) {
+		t.Errorf("approved something they weren't shown: %v", err)
+	}
+}
+
 func TestCancelledDuringApplyLeavesTheQuestionOpen(t *testing.T) {
 	d, target := setup(t, restart)
-	must(t, Approve(t.Context(), d, "r1", restart, "ana"))
+	must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
 	ctx, cancel := context.WithCancel(t.Context())
 	target.applyErr, target.applyLands, target.onApply = context.Canceled, true, cancel
 	if _, err := Execute(ctx, d, "r1"); !errors.Is(err, context.Canceled) {
@@ -307,7 +359,7 @@ func TestValidate(t *testing.T) {
 func TestInvalidFixIsNeverApprovedOrRun(t *testing.T) {
 	bad := incident.Fix{Kind: incident.FixRestart, Service: "moon"}
 	d, target := setup(t, bad)
-	if err := Approve(t.Context(), d, "r1", bad, "ana"); err == nil {
+	if err := Approve(t.Context(), d, "r1", bad, plan, "ana"); err == nil {
 		t.Error("approved")
 	}
 	put(t, d.Store, store.Approval{Fix: bad, Key: Key("r1", bad), Approved: true})
@@ -331,7 +383,7 @@ func TestKeyDependsOnRunAndEffect(t *testing.T) {
 
 func TestDecisionsCloseOnceTheFixIsSent(t *testing.T) {
 	d, _ := setup(t, restart)
-	must(t, Approve(t.Context(), d, "r1", restart, "ana"))
+	must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
 	if _, err := Execute(t.Context(), d, "r1"); err != nil {
 		t.Fatal(err)
 	}
@@ -352,7 +404,7 @@ func TestOnlyRealCrashesAreShownAsCrashes(t *testing.T) {
 	}
 	t.Run("cancelled", func(t *testing.T) {
 		d, target := setup(t, restart)
-		must(t, Approve(t.Context(), d, "r1", restart, "ana"))
+		must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
 		ctx, cancel := context.WithCancel(t.Context())
 		target.onApply = cancel
 		if _, err := Execute(ctx, d, "r1"); err == nil {
@@ -367,7 +419,7 @@ func TestOnlyRealCrashesAreShownAsCrashes(t *testing.T) {
 	})
 	t.Run("settled by a person", func(t *testing.T) {
 		d, target := setup(t, restart)
-		must(t, Approve(t.Context(), d, "r1", restart, "ana"))
+		must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
 		target.applyErr, target.appliedErr = errors.New("timeout"), errors.New("down")
 		_, err := Execute(t.Context(), d, "r1")
 		must(t, err)
@@ -380,7 +432,7 @@ func TestOnlyRealCrashesAreShownAsCrashes(t *testing.T) {
 	})
 	t.Run("crashed", func(t *testing.T) {
 		d, _ := setup(t, restart)
-		must(t, Approve(t.Context(), d, "r1", restart, "ana"))
+		must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
 		put(t, d.Store, store.FixIntent{Key: Key("r1", restart), Fix: restart})
 		_, err := Execute(t.Context(), d, "r1")
 		must(t, err)
@@ -392,7 +444,7 @@ func TestOnlyRealCrashesAreShownAsCrashes(t *testing.T) {
 
 func TestTheFixPhaseDoesNotReopenTheInvestigation(t *testing.T) {
 	d, _ := setup(t, restart)
-	must(t, Approve(t.Context(), d, "r1", restart, "ana"))
+	must(t, Approve(t.Context(), d, "r1", restart, plan, "ana"))
 	put(t, d.Store, store.FixIntent{Key: Key("r1", restart), Fix: restart})
 	_, err := Execute(t.Context(), d, "r1") // journals a crash and a resume
 	must(t, err)

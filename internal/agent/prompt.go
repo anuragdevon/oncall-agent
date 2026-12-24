@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/anuragdevon/oncall-agent/internal/agentapi"
@@ -39,10 +40,20 @@ func (s *state) prompt() string {
 	return b.String()
 }
 
+// oneLine keeps alert text from starting a section of its own in the prompt.
+func oneLine(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
+			return ' '
+		}
+		return r
+	}, s)
+}
+
 func writeIncident(b *strings.Builder, st store.Started) {
 	in := st.Incident
 	fmt.Fprintf(b, "# Alert\n%s\nService: %s\nFired at: %s\nDetail: %s\n",
-		in.Alert.Title, in.Alert.Service, in.Alert.FiredAt.UTC().Format(time.RFC3339), in.Alert.Detail)
+		oneLine(in.Alert.Title), oneLine(in.Alert.Service), in.Alert.FiredAt.UTC().Format(time.RFC3339), oneLine(in.Alert.Detail))
 	fmt.Fprintf(b, "\nEvidence covers %s to %s.\n\n# Services\n", in.Start.UTC().Format(time.RFC3339), in.End.UTC().Format(time.RFC3339))
 	for _, svc := range in.Services {
 		deps := "nothing"

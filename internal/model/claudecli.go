@@ -66,6 +66,10 @@ func (c *ClaudeCLI) Complete(ctx context.Context, r agentapi.Request) (agentapi.
 
 	start := time.Now()
 	runErr := cmd.Run()
+	killGroup(cmd) // anything it left running
+	if errors.Is(runErr, exec.ErrWaitDelay) {
+		runErr = nil // it finished properly, but a child kept its output open
+	}
 	resp := agentapi.Response{Latency: time.Since(start)}
 	if ctx.Err() != nil {
 		return resp, ctx.Err()

@@ -97,7 +97,11 @@ func (t childTools) Call(_ context.Context, _ string, args json.RawMessage) agen
 
 type fileShop struct{ c childConfig }
 
-func (s fileShop) Apply(_ context.Context, key string, _ incident.Fix) error {
+func (fileShop) Plan(context.Context, incident.Fix) (incident.Plan, error) {
+	return incident.Plan{Target: "shop-1"}, nil
+}
+
+func (s fileShop) Apply(_ context.Context, key string, _ incident.Fix, _ incident.Plan) error {
 	s.c.reach("before the fix runs")
 	err := s.c.log("shop", key)
 	s.c.reach("after the fix ran")
@@ -163,8 +167,8 @@ func (c childConfig) run(ctx context.Context) error {
 	if res.Report == nil {
 		return fmt.Errorf("no report: %+v", res)
 	}
-	rd := Deps{Store: s, Target: fileShop{c}, Snapshot: snap, LeaseTTL: ttl, HealthEvery: time.Millisecond}
-	if err := Approve(ctx, rd, "r1", res.Report.Fix, "ana"); err != nil && !errors.Is(err, ErrAlreadySent) {
+	rd := Deps{Store: s, Target: fileShop{c}, Snapshot: snap, LeaseTTL: ttl, HealthEvery: time.Millisecond, ClearFor: 3 * time.Millisecond}
+	if err := Approve(ctx, rd, "r1", res.Report.Fix, incident.Plan{Target: "shop-1"}, "ana"); err != nil && !errors.Is(err, ErrAlreadySent) {
 		return err
 	}
 	out, err := Execute(ctx, rd, "r1")

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -36,8 +37,9 @@ type StartOptions struct {
 
 // Control is what a fix needs from a running shop. *Stack and *Client implement it.
 type Control interface {
-	Apply(ctx context.Context, key string, f incident.Fix) error
-	Applied(key string) bool
+	Plan(ctx context.Context, f incident.Fix) (incident.Plan, error)
+	Apply(ctx context.Context, key string, f incident.Fix, want incident.Plan) error
+	Applied(ctx context.Context, key string) (bool, error)
 	Healthy(ctx context.Context) (bool, string)
 }
 
@@ -52,6 +54,7 @@ type appliedFix struct {
 
 // state is what must survive a restart of the supervisor. It is saved on every change.
 type state struct {
+	ID       string                       `json:"id"`
 	Incident string                       `json:"incident"`
 	Versions map[string]string            `json:"versions"`
 	Config   map[string]map[string]string `json:"config"`
@@ -204,6 +207,9 @@ func (s *Stack) loadState() (fixed bool, err error) {
 		}
 		if len(old.Applied) > 0 {
 			s.st = old
+			if s.st.ID == "" {
+				s.st.ID = rand.Text()
+			}
 			return true, nil
 		}
 		for _, f := range []string{dbFile, dbFile + "-wal", dbFile + "-shm"} {
@@ -634,9 +640,32 @@ func (s *Stack) WaitAlert(ctx context.Context) (incident.Alert, error) {
 	}
 }
 
-// Apply performs a fix once per key. Repeating a finished key does nothing. A key whose earlier
+// Plan says what the fix would do here now.
+func (s *Stack) Plan(_ context.Context, f incident.Fix) (incident.Plan, error) {
+	if err := s.checkFix(f); err != nil {
+		return incident.Plan{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.plan(f), nil
+}
+
+func (s *Stack) plan(f incident.Fix) incident.Plan {
+	p := incident.Plan{Target: s.st.ID}
+	switch f.Kind {
+	case incident.FixRollback:
+		p.From, p.To = s.st.Versions[f.Service], s.rollbackTarget(f)
+	case incident.FixRestart:
+		p.From = s.st.Versions[f.Service]
+	case incident.FixSetConfig:
+		p.From, p.To = s.st.Config[f.Service][f.Key], f.Value
+	}
+	return p
+}
+
+// Apply performs a fix once per key, and only if it would still do what want says. Repeating a finished key does nothing. A key whose earlier
 // attempt was cut short runs again, which is safe: each fix sets a target, or repeats a restart.
-func (s *Stack) Apply(ctx context.Context, key string, f incident.Fix) error {
+func (s *Stack) Apply(ctx context.Context, key string, f incident.Fix, want incident.Plan) error {
 	if key == "" {
 		return errors.New("shop: a fix needs a key")
 	}
@@ -658,6 +687,14 @@ func (s *Stack) Apply(ctx context.Context, key string, f incident.Fix) error {
 	if rec != nil && rec.Done {
 		s.mu.Unlock()
 		return nil
+	}
+	if want.Target != s.st.ID {
+		s.mu.Unlock()
+		return errors.New("shop: this fix was approved for a different shop")
+	}
+	if got := s.plan(f); rec == nil && got != want {
+		s.mu.Unlock()
+		return fmt.Errorf("shop: things changed since the fix was approved: it would now go from %q to %q, not from %q to %q", got.From, got.To, want.From, want.To)
 	}
 	rec = &appliedFix{Fix: f, At: now()}
 	s.st.Applied[key] = rec
@@ -736,12 +773,18 @@ func (s *Stack) rollbackTarget(f incident.Fix) string {
 	return ""
 }
 
-// Applied reports whether the fix with this key finished.
-func (s *Stack) Applied(key string) bool {
+// Applied reports whether the fix with this key ran. It waits for one in progress, and returns an
+// error for one that was cut short, because part of it may have taken effect.
+func (s *Stack) Applied(_ context.Context, key string) (bool, error) {
+	s.applyMu.Lock()
+	defer s.applyMu.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rec := s.st.Applied[key]
-	return rec != nil && rec.Done
+	if rec != nil && !rec.Done {
+		return false, errors.New("shop: the fix started but did not finish, so part of it may have taken effect")
+	}
+	return rec != nil, nil
 }
 
 // Healthy reports whether the alert condition has been clear for the last few readings. Readings

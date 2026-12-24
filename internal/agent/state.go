@@ -28,8 +28,8 @@ type state struct {
 	rejects  int // in a row
 	failures int // model errors in a row, in this process
 
+	// active adds up the measured length of calls. Timestamps would also count time the computer slept.
 	active time.Duration
-	last   time.Time
 
 	status      Status
 	reason      string
@@ -50,12 +50,6 @@ func (s *state) apply(e store.Event) {
 	if s.report != nil {
 		return // what follows a report is the fix's story, told by package remedy
 	}
-	// Time between a crash or pause and the resume isn't working time.
-	if _, resumed := e.Data.(store.Resumed); !resumed && !s.last.IsZero() {
-		s.active += max(0, e.At.Sub(s.last))
-	}
-	s.last = e.At
-
 	switch d := e.Data.(type) {
 	case store.Started:
 		s.started = d
@@ -72,12 +66,14 @@ func (s *state) apply(e store.Event) {
 		s.asking = false
 		s.failures++
 		s.usage.Add(d.Usage)
+		s.active += time.Duration(d.Millis) * time.Millisecond
 	case store.ModelResult:
 		s.asking = false
 		s.failures = 0
 		s.turn++
 		s.reply = &d
 		s.usage.Add(d.Usage)
+		s.active += time.Duration(d.Millis) * time.Millisecond
 	case store.Rejected:
 		s.reply = nil
 		s.rejects++
@@ -88,6 +84,7 @@ func (s *state) apply(e store.Event) {
 		s.rejects = 0
 	case store.ToolResult:
 		s.addResult(d)
+		s.active += time.Duration(d.Millis) * time.Millisecond
 		s.pending = nil
 		s.steps++
 	case store.Concluded:
