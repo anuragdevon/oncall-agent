@@ -78,6 +78,7 @@ test('approval, denial and recovery are read from the notes', () => {
   assert.equal(run('approved', 'recovered').recheck, 'recovered');
   assert.equal(run('denied by owner', 'not recovered').approval, 'denied');
   assert.equal(run('denied', 'not recovered').recheck, 'not_recovered');
+  assert.equal(run('approved by anurag', 'recovered: p99 is still settling').recheck, 'recovered');
   assert.equal(run('approved', 'not recovered').heal, 0);
 });
 
