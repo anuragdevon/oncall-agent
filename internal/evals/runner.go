@@ -232,6 +232,30 @@ func Summarise(rs []Result) []replay.EvalRow {
 	return out
 }
 
+// ScalePoints totals each system over every incident, for a system of the given size.
+func ScalePoints(rs []Result, model string, services int) []replay.ScalePoint {
+	var out []replay.ScalePoint
+	for _, sys := range []string{"agent", "baseline"} {
+		p := replay.ScalePoint{System: sys, Model: model, Services: services}
+		for _, r := range rs {
+			if r.System != sys || r.Model != model {
+				continue
+			}
+			p.Runs++
+			p.Solved += b2i(r.Score.Solved)
+			p.Errors += b2i(r.Error != "")
+			p.AvgTokens += float64(r.Usage.InputTokens + r.Usage.OutputTokens)
+			p.AvgMillis += float64(r.Millis)
+		}
+		if p.Runs > 0 {
+			p.AvgTokens /= float64(p.Runs)
+			p.AvgMillis /= float64(p.Runs)
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 func b2i(b bool) int {
 	if b {
 		return 1

@@ -67,8 +67,8 @@ export function createMap(host, services, { compact = false, metrics = true, ins
       n.el.style.transform = `translate(${n.x - nw / 2}px, ${n.y - nh / 2}px)`;
     }));
     // When rows are too close for a label between them, the label moves to the corner.
-    const ys = [...new Set([...nodes.values()].map((n) => Math.round(n.y)))].sort((a, b) => a - b);
-    root.classList.toggle('is-tight', small || ys.some((y, i) => i && y - ys[i - 1] < nh + 46));
+    // Only services in the same column can collide with it.
+    root.classList.toggle('is-tight', small || cols.some((c) => c.map((x) => nodes.get(x.name).y).sort((a, b) => a - b).some((y, i, ys) => i && y - ys[i - 1] < nh + 46)));
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     for (const e of edges) {
       const b = nodes.get(e.to), a = e.from ? nodes.get(e.from) : { x: -nw / 2 - 30, y: b.y };

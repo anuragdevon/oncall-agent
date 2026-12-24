@@ -35,7 +35,7 @@ function buildCard(tl, stop, seek) {
   const refused = stop.kind === 'rejected' && (late ? ['The fix did not run', 'The agent stops here and leaves it to a person.'] : ev.action?.tool === 'conclude' ? ['Answer refused', 'The loop checks every answer. The agent has to try again.'] : ['Step refused', 'The loop checks every choice. The agent has to try again.']);
   const [ic, label] = refused ? ['close', refused[0]] : HEAD[stop.kind] || (concl ? ['flag', 'The answer'] : ['', '']);
   const thought = ev?.action?.thought;
-  if (thought) { const seen = h('span'), rest = h('span', { class: 'unsaid' }); parts.words = { seen, rest, all: thought.split(/(?<=\s)/) }; parts.thought = h('p', { class: 'thought' }, seen, rest); }
+  if (thought) { const seen = h('span'), rest = h('span', { class: 'unsaid' }); parts.words = { seen, rest, all: thought.split(/(?<=\s)/) }; parts.thought = h('p', { class: thought.length > 150 ? 'thought is-long' : 'thought' }, seen, rest); }
   const body = [];
   if (stop.kind === 'alert') body.push(h('p', { class: 'thought' }, rec.alert.title), h('p', { class: 'sub' }, [rec.alert.service, rec.alert.detail].filter(Boolean).join(': ')), h('p', { class: 'sub mono' }, `fired ${clockText(rec.alert.firedAt)} UTC`));
   if (parts.thought) body.push(parts.thought);

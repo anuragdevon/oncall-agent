@@ -83,3 +83,14 @@ tbody tr:last-child > * { border-bottom: 0; }
   .res-card { padding: 20px 18px; } .res-pair { gap: 18px; } .res-big b { font-size: 2.5rem; } .by-title { display: none; }
 }
 .pick-meta small { display: block; }
+
+.res-scale { margin-top: 52px; } .res-scale h3 { font-size: 1.2rem; letter-spacing: -.02em; }
+.scale-plot { height: 260px; margin-top: 18px; } .scale-plot svg { display: block; width: 100%; height: 260px; fill: none; stroke: none; }
+.res-scale th:first-child { text-align: left; }
+.scale-grid { stroke: var(--line); stroke-width: 1; } .scale-axis { fill: var(--text-3); font: 500 12px var(--mono, monospace); }
+.scale-cross { stroke: var(--text-3); stroke-dasharray: 3 4; }
+.scale-sys path { fill: none; stroke-width: 2.5; stroke-linejoin: round; } .scale-sys circle { stroke: var(--bg); stroke-width: 2; }
+.scale-sys.is-agent path { stroke: var(--accent); } .scale-sys.is-agent circle { fill: var(--accent); }
+.scale-sys.is-baseline path { stroke: var(--text-2); } .scale-sys.is-baseline circle { fill: var(--text-2); }
+.scale-name { fill: var(--text); font-size: 13px; font-weight: 650; }
+.scale-tip { min-height: 1.5em; color: var(--text-2); font-size: .82rem; overflow-wrap: anywhere; }

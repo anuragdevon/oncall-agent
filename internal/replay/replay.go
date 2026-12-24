@@ -59,6 +59,19 @@ type Index struct {
 	Generated time.Time    `json:"generated"`
 	Replays   []IndexEntry `json:"replays"`
 	Evals     []EvalRow    `json:"evals"`
+	Scale     []ScalePoint `json:"scale,omitempty"`
+}
+
+// ScalePoint is one system on one size of system, from the scale experiment.
+type ScalePoint struct {
+	System    string  `json:"system"`
+	Model     string  `json:"model"`
+	Services  int     `json:"services"`
+	Runs      int     `json:"runs"`
+	Solved    int     `json:"solved"`
+	Errors    int     `json:"errors"`
+	AvgTokens float64 `json:"avg_tokens"`
+	AvgMillis float64 `json:"avg_millis"`
 }
 
 type IndexEntry struct {

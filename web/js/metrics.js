@@ -81,7 +81,7 @@ const trim = (x) => String(x).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
 export function fmt(v, unit = '') {
   if (v == null || !Number.isFinite(v)) return 'n/a';
   const u = unit.toLowerCase();
-  if (u === 'ms') return Math.abs(v) >= 1000 ? `${trim((v / 1000).toFixed(1))} s` : `${Math.round(v)} ms`;
+  if (u === 'ms') return Math.abs(v) >= 1000 ? `${trim((v / 1000).toFixed(1))} s` : v > 0 && v < 1 ? '<1 ms' : `${Math.round(v)} ms`;
   if (u === 'ratio') return `${trim((v * 100).toFixed(1))}%`;
   if (u === '%' || u === 'percent') return `${trim(v.toFixed(1))}%`;
   if (u === 'bytes') return Math.abs(v) >= 1 << 20 ? `${Math.round(v / (1 << 20))} MB` : `${Math.round(v / 1024)} kB`;

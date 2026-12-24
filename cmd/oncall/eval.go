@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -147,6 +148,7 @@ func export(ctx context.Context, args []string) error {
 	out := fs.String("out", "web/data", "output directory")
 	trial := fs.Int("trial", 1, "which trial to record for each incident; fixed, so good runs aren't cherry-picked")
 	live := fs.String("live-run", "", "also export this run against a live shop, as the featured recording")
+	scale := fs.String("scale", "", "scale experiment files as services=path, comma-separated")
 	liveModel := fs.String("live-model", model.Haiku, "the model that run used")
 	fs.Parse(args)
 	rs, err := readResults(*in)
@@ -170,6 +172,20 @@ func export(ctx context.Context, args []string) error {
 	}
 	defer st.Close()
 	idx := replay.Index{Generated: time.Now().UTC().Truncate(time.Second), Evals: evals.Summarise(rs)}
+	if *scale != "" {
+		for _, part := range strings.Split(*scale, ",") {
+			n, path, _ := strings.Cut(part, "=")
+			services, err := strconv.Atoi(n)
+			if err != nil {
+				return fmt.Errorf("-scale %q: want services=path", part)
+			}
+			wide, err := evals.Load(path)
+			if err != nil {
+				return err
+			}
+			idx.Scale = append(idx.Scale, evals.ScalePoints(wide, model.Haiku, services)...)
+		}
+	}
 	for _, r := range rs {
 		c, ok := byID[r.IncidentID]
 		if r.System != "agent" || r.Trial != *trial || !ok || r.RunID == "" {
@@ -228,6 +244,7 @@ func exportLive(ctx context.Context, st *store.Store, data, run, modelName, out 
 	if err != nil {
 		return none, err
 	}
+	hideApprover(events)
 	kinds := map[replay.Kind]bool{}
 	for _, e := range events {
 		kinds[e.Kind] = true
@@ -241,6 +258,23 @@ func exportLive(ctx context.Context, st *store.Store, data, run, modelName, out 
 	f := buildReplay(run, modelName, evals.Case{Snap: snap, Truth: *truth}, events, r)
 	return replay.IndexEntry{File: name, IncidentID: snap.Meta.ID, AlertTitle: snap.Meta.Alert.Title, Name: truth.Name,
 		Model: f.Model, Solved: r.Score.Solved, HeldOut: truth.HeldOut, Steps: res.Steps, Featured: watch}, writeJSON(filepath.Join(out, name), f)
+}
+
+// demoScript is the one approver whose name is published, because it says no person was involved.
+const demoScript = "demo-script"
+
+// hideApprover keeps the approver's user name out of published recordings; the journal has it.
+func hideApprover(events []replay.Event) {
+	for i, e := range events {
+		if e.Kind != replay.KindApproval {
+			continue
+		}
+		if verb, by, ok := strings.Cut(e.Note, " by "); ok && by != demoScript {
+			events[i].Note = verb + " by a person"
+		} else if !ok {
+			events[i].Note = "decided by a person"
+		}
+	}
 }
 
 func buildReplay(run, name string, c evals.Case, events []replay.Event, r evals.Result) replay.File {

@@ -43,9 +43,14 @@ export function openTheatre(host, rec, { sample, next, file, step }) {
   const feed = createFeed(el.feed, tl, (x) => seekStop(x));
   const board = createBoard(el.board, tl, (x) => seekStop(x));
   const verdict = createVerdict(stage, tl, { sample, seek: seekStop, next });
-  const row = h('div', { class: 'chart-row', tabindex: 0, role: 'region', 'aria-label': 'Metric charts' }), noCharts = h('p', { class: 'panel-empty' }, 'Charts appear when the agent asks for a metric.');
+  const row = h('div', { class: 'chart-row', tabindex: 0, role: 'region', 'aria-label': 'Metric charts' }), noCharts = h('p', { class: 'panel-empty' }, 'No metrics were recorded.');
   const chartCount = h('span', { class: 'panel-count' });
   el.charts.append(h('header', { class: 'panel-head' }, h('h2', null, 'Metrics'), chartCount), noCharts, row);
+  // Until the agent asks for a metric, show the one that raised the alert (or the alerting service's worst).
+  const own = rec.series.filter((x) => x.service === rec.alert.service);
+  const alarm = own.find((x) => rec.alert.detail.includes(x.name)) || own.find((x) => x.rule) || rec.series[0];
+  const opening = alarm ? createChart(rec, alarm, { onPeek: peek }) : null;
+  if (opening) row.append(opening.el);
   const charts = new Map(tl.chartOrder.map((id) => { const c = createChart(rec, rec.series.find((x) => x.id === id), { onPeek: peek }); c.el.hidden = true; row.append(c.el); return [id, c]; }));
   const jstops = tl.stops.filter((x) => x.i > 0 && x.kind !== 'crash' && x.kind !== 'verdict');
   const jrows = jstops.map((x) => { const li = h('li', { hidden: true }, h('span', null, String(x.i).padStart(3, '0')), h('b', null, x.ev.action?.tool || x.kind), h('span', null, x.service || 'all services'), h('i', null, 'done')); jl.append(li); return li; });
@@ -55,7 +60,7 @@ export function openTheatre(host, rec, { sample, next, file, step }) {
     scrub: (x, active) => { if (active && !dragging) { dragging = true; resumeAfter = playing; play(false); } if (x != null) { t = x; render(false); } if (!active && dragging) { dragging = false; if (resumeAfter && t < tl.duration) play(true); saveUrl(); } },
   });
 
-  function peek(x) { peekAt = x; for (const c of charts.values()) c.peek(x); paintMap(stateAt(tl, t), false); }
+  function peek(x) { peekAt = x; opening?.peek(x); for (const c of charts.values()) c.peek(x); paintMap(stateAt(tl, t), false); }
   const levels = { bad: 'failing', warn: 'struggling', ok: 'healthy' };
   let mapKey = '';
   function paintMap(st, animate) {
@@ -103,8 +108,9 @@ export function openTheatre(host, rec, { sample, next, file, step }) {
       feed.update(st, go);
       const on = new Set(st.charts), seen = new Set(rec.deploys.concat(rec.changes).map((x) => x.id).filter((id) => tl.seenAt.has(id) && (tl.seenAt.get(id) < st.index || (tl.seenAt.get(id) === st.index && ['result', 'collect'].includes(st.phase))) && tl.seenAt.get(id) <= st.knownUpTo));
       let nth = 0; for (const [id, c] of charts) { const fresh = on.has(id) && c.el.hidden; c.el.hidden = !on.has(id); c.sync(seen); if (fresh && go) c.enter(nth++ * 120); }
-      row.hidden = !on.size; row.scrollLeft = row.scrollWidth; row.scrollTop = row.scrollHeight;
-      noCharts.hidden = on.size > 0; chartCount.textContent = on.size ? 'Move over a chart to rewind the map' : '';
+      if (opening) opening.el.hidden = on.size > 0;
+      row.hidden = !on.size && !opening; row.scrollLeft = row.scrollWidth; row.scrollTop = row.scrollHeight;
+      noCharts.hidden = !row.hidden; chartCount.textContent = !row.hidden ? 'Move over a chart to rewind the map' : '';
       board.update(st, go, (id) => feed.refEl(id) || feed.current());
       verdict.update(st);
       if (go && st.recheck === 'recovered' && prev.recheck !== 'recovered' && st.kind === 'recheck') rec.services.forEach((x, i) => setTimeout(() => map.ripple(x.name), i * 140));
@@ -154,5 +160,5 @@ export function openTheatre(host, rec, { sample, next, file, step }) {
   root.querySelector('h1').focus({ preventScroll: true });
   // A handle for tests: the DOM after any jump must match the DOM after playing there.
   root.replay = { duration: tl.duration, seek: (x) => { play(false); t = x; render(false); }, stops: tl.stops.map((x) => ({ kind: x.kind, start: x.start, rest: x.rest })), state: () => stateAt(tl, t), playing: () => playing };
-  return () => { playing = false; cancelAnimationFrame(raf); setRate(1); removeEventListener('keydown', onKey); removeEventListener('resize', onMove); map.destroy(); tp.destroy(); for (const c of charts.values()) c.destroy(); document.querySelectorAll('.fly').forEach((x) => x.remove()); };
+  return () => { playing = false; cancelAnimationFrame(raf); setRate(1); removeEventListener('keydown', onKey); removeEventListener('resize', onMove); map.destroy(); tp.destroy(); opening?.destroy(); for (const c of charts.values()) c.destroy(); document.querySelectorAll('.fly').forEach((x) => x.remove()); };
 }

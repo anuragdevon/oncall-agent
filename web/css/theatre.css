@@ -47,7 +47,7 @@ button.chip:hover { border-color: var(--line-2); }
 .step[data-when="past"] .step-body, .step[data-when="now"] .head-short, .step[data-when="past"] .head-tx { display: none; }
 .step[data-when="now"] { background: var(--surface); border: 1px solid var(--line-2); border-radius: 18px; padding: 12px 16px 16px; margin: 8px 0; box-shadow: var(--shadow); }
 .step[data-when="now"] .num { background: var(--accent); color: var(--accent-ink); } .step[data-when="now"] .head-tx { color: var(--text-2); }
-.thought { font-size: 1.08rem; font-weight: 550; line-height: 1.45; letter-spacing: -.012em; margin-top: 8px; overflow-wrap: anywhere; } .unsaid { opacity: 0; }
+.thought { font-size: 1.08rem; font-weight: 550; line-height: 1.45; letter-spacing: -.012em; margin-top: 8px; overflow-wrap: anywhere; } .thought.is-long { font-size: .94rem; font-weight: 500; line-height: 1.5; letter-spacing: 0; } .unsaid { opacity: 0; }
 .sub { font-size: .89rem; color: var(--text-2); margin-top: 7px; overflow-wrap: anywhere; } .sub.mono, .more { font-size: .79rem; color: var(--text-3); }
 .call { margin-top: 14px; font-size: .79rem; line-height: 1.5; overflow-wrap: anywhere; } .call b { color: var(--accent); font-weight: 600; margin-right: 10px; } .call span { color: var(--text-2); }
 .result { margin-top: 9px; padding: 11px 13px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: .75rem; line-height: 1.62; color: var(--text-2); max-height: 224px; overflow: auto; scrollbar-width: thin; }

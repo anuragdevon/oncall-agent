@@ -32,7 +32,8 @@ export async function loadIndex() {
     evidence: n(e.evidence), fix: n(e.fix), errors: n(e.errors), steps: n(e.avg_steps), tokens: n(e.avg_tokens), ms: n(e.avg_millis),
     by: e.by_incident && typeof e.by_incident === 'object' ? e.by_incident : {},
   }));
-  return { sample, replays, evals, failed: index.status === 'rejected', generated: Date.parse(raw.generated) || 0 };
+  const scale = (Array.isArray(raw.scale) ? raw.scale : []).filter((p) => p && n(p.runs) > 0 && n(p.services) > 0).map((p) => ({ system: String(p.system), services: n(p.services), runs: n(p.runs), solved: n(p.solved), tokens: n(p.avg_tokens) }));
+  return { sample, replays, evals, scale, failed: index.status === 'rejected', generated: Date.parse(raw.generated) || 0 };
 }
 
 /** The recording the main button opens: the one with a crash if there is one. */

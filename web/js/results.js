@@ -1,6 +1,7 @@
 // Results are drawn from index.json and nothing else. Sentences are computed, whoever wins.
 import { h, icon, plural } from './dom.js';
 import { splitName } from './words.js';
+import { renderScale } from './scale.js';
 
 const groupBy = (xs, f) => xs.reduce((m, x) => m.set(f(x), [...(m.get(f(x)) || []), x]), new Map());
 const sysName = (s) => (s === 'agent' ? 'Agent' : s === 'baseline' ? 'One-prompt baseline' : s);
@@ -11,12 +12,19 @@ const MEASURES = [
   ['Gave no answer', (e) => String(e.errors)], ['Steps per run', (e) => e.steps.toFixed(1)], ['Tokens per run', (e) => Math.round(e.tokens).toLocaleString('en-GB')], ['Time per run', (e) => secs(e.ms)],
 ];
 
-function compare(a, b) {
+// 95% Wilson interval, the same as the Go report. Few runs make wide intervals.
+export function interval(k, n) {
+  const z = 1.96, p = k / n, d = 1 + (z * z) / n, mid = (p + (z * z) / (2 * n)) / d, half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
+  return [Math.max(0, mid - half), Math.min(1, mid + half)];
+}
+
+export function compare(a, b) {
   if (!a || !b) return 'Only one system has been measured on this set so far.';
   const ra = a.solved / a.runs, rb = b.solved / b.runs;
   if (Math.abs(ra - rb) < 1e-9) return 'The agent and the baseline did equally well here.';
-  const same = a.runs === b.runs, gap = Math.abs(a.solved - b.solved);
-  return ra > rb ? `The agent solved ${same ? `${gap} more` : 'a larger share'} than the baseline.` : `The baseline did better here${same ? `, by ${gap}` : ''}.`;
+  const [al, ah] = interval(a.solved, a.runs), [bl, bh] = interval(b.solved, b.runs), ahead = ra > rb ? 'agent' : 'baseline';
+  if (al <= bh && bl <= ah) return `The ${ahead} is slightly ahead, but with this few runs it is too close to call.`;
+  return ahead === 'agent' ? 'The agent solved clearly more than the baseline.' : 'The baseline did clearly better here.';
 }
 
 const dots = (e) => h('span', { class: 'dots', 'aria-hidden': 'true' }, Array.from({ length: Math.min(e.runs, 120) }, (_, i) => h('i', { class: i < e.solved ? 'on' : '', vars: { '--d': `${i * 12}ms` } })));
@@ -45,7 +53,7 @@ export function renderResults(host, ix) {
   if (!ix.evals.length) { host.replaceChildren(h('div', { class: 'empty' }, h('h3', null, ix.failed ? 'The results could not be loaded' : 'No results yet'), h('p', null, ix.failed ? 'Reload the page to try again.' : 'The scored runs have not been published. This section fills in by itself when they are.'))); return; }
   const cards = [...groupBy(ix.evals, (e) => `${e.split}\u0000${e.model}`).values()].map((rows) => card(rows[0].split, rows[0].model, rows));
   const runs = ix.evals.reduce((n, e) => n + e.runs, 0);
-  host.replaceChildren(ix.sample ? h('p', { class: 'sample-strip' }, h('b', null, 'Sample data. '), 'These numbers are invented to show how the page works. They are not real results.') : '', h('div', { class: 'res-cards' }, cards), grid(ix) || '', h('p', { class: 'res-foot' }, `${plural(runs, 'scored run')}. A run counts as solved when the service, the cause and the evidence are all right. Runs with no answer count as unsolved.`));
+  host.replaceChildren(ix.sample ? h('p', { class: 'sample-strip' }, h('b', null, 'Sample data. '), 'These numbers are invented to show how the page works. They are not real results.') : '', h('div', { class: 'res-cards' }, cards), renderScale(ix.scale) || '', grid(ix) || '', h('p', { class: 'res-foot' }, `${plural(runs, 'scored run')}. A run counts as solved when the service, the cause and the evidence are all right. Runs with no answer count as unsolved.`));
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold: 0.25 });
   cards.forEach((c) => io.observe(c));
 }
