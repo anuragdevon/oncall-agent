@@ -126,6 +126,7 @@ func approve(ctx context.Context, args []string) error {
 	data := fs.String("data", "data", "directory for the journal")
 	run := fs.String("run", "", "run ID")
 	live := fs.String("live", "", "control address of the running shop")
+	by := fs.String("by", "", "name to record as the approver (default: your user name)")
 	fs.Parse(args)
 	if err := checkID("run", *run); err != nil {
 		return err
@@ -153,8 +154,8 @@ func approve(ctx context.Context, args []string) error {
 	if fix.Kind == incident.FixNone {
 		return remedy.ErrNoFix
 	}
-	who := "operator"
-	if u, err := user.Current(); err == nil {
+	who := *by
+	if u, err := user.Current(); who == "" && err == nil {
 		who = u.Username
 	}
 	d := remedy.Deps{Store: st, Target: shopTarget{shop.Dial(*live)}, Snapshot: *snap, Observe: printEvent}

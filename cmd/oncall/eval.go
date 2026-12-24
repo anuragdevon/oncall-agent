@@ -17,6 +17,8 @@ import (
 	"github.com/anuragdevon/oncall-agent/internal/incident"
 	"github.com/anuragdevon/oncall-agent/internal/model"
 	"github.com/anuragdevon/oncall-agent/internal/replay"
+	"github.com/anuragdevon/oncall-agent/internal/shop"
+	"github.com/anuragdevon/oncall-agent/internal/store"
 )
 
 func loadCases(root, split string) ([]evals.Case, error) {
@@ -56,6 +58,7 @@ func eval(ctx context.Context, args []string) error {
 	trials := fs.Int("trials", 3, "runs per incident")
 	parallel := fs.Int("parallel", 4, "runs at once")
 	label := fs.String("label", "eval", "round name; change it when the prompt or tools change")
+	widen := fs.Int("widen", 0, "add this many healthy services around each incident; use a separate -out")
 	fs.Parse(args)
 	if !slices.Contains([]string{"dev", "held_out", "all"}, *split) {
 		return fmt.Errorf("unknown split %q", *split)
@@ -63,6 +66,14 @@ func eval(ctx context.Context, args []string) error {
 	cases, err := loadCases(*root, *split)
 	if err != nil {
 		return err
+	}
+	if *widen > 0 {
+		*label = fmt.Sprintf("%s-wide%d", *label, *widen)
+		for i, c := range cases {
+			if cases[i].Snap, cases[i].Truth, err = evals.Widen(c.Snap, c.Truth, *widen); err != nil {
+				return err
+			}
+		}
 	}
 	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
 		return err
@@ -135,6 +146,8 @@ func export(ctx context.Context, args []string) error {
 	in := fs.String("in", "results/final.jsonl", "comma-separated results files")
 	out := fs.String("out", "web/data", "output directory")
 	trial := fs.Int("trial", 1, "which trial to record for each incident; fixed, so good runs aren't cherry-picked")
+	live := fs.String("live-run", "", "also export this run against a live shop, as the featured recording")
+	liveModel := fs.String("live-model", model.Haiku, "the model that run used")
 	fs.Parse(args)
 	rs, err := readResults(*in)
 	if err != nil {
@@ -175,6 +188,13 @@ func export(ctx context.Context, args []string) error {
 			AlertTitle: c.Snap.Meta.Alert.Title, Name: c.Truth.Name, Model: r.Model,
 			Solved: r.Score.Solved, HeldOut: r.HeldOut, Steps: r.Steps})
 	}
+	if *live != "" {
+		entry, err := exportLive(ctx, st, *data, *live, *liveModel, *out)
+		if err != nil {
+			return err
+		}
+		idx.Replays = append(idx.Replays, entry)
+	}
 	slices.SortFunc(idx.Replays, func(a, b replay.IndexEntry) int {
 		return cmp.Or(cmp.Compare(a.IncidentID, b.IncidentID), cmp.Compare(a.Model, b.Model))
 	})
@@ -183,6 +203,44 @@ func export(ctx context.Context, args []string) error {
 	}
 	fmt.Printf("wrote %d recordings and %d result rows to %s\n", len(idx.Replays), len(idx.Evals), *out)
 	return writeJSON(filepath.Join(*out, "source.json"), map[string]bool{"sample": false})
+}
+
+// exportLive writes a run made against a running shop. It is a demonstration and isn't counted in
+// the results: its evidence is its own, so the truth is worked out from its own snapshot.
+func exportLive(ctx context.Context, st *store.Store, data, run, modelName, out string) (replay.IndexEntry, error) {
+	var none replay.IndexEntry
+	if err := checkID("live-run", run); err != nil {
+		return none, err
+	}
+	snap, err := incident.Load(snapshotDir(data, run))
+	if err != nil {
+		return none, err
+	}
+	truth, err := shop.TruthFor(snap.Meta.ID, snap)
+	if err != nil {
+		return none, err
+	}
+	res, err := agent.Load(ctx, st, run)
+	if err != nil {
+		return none, err
+	}
+	events, err := agent.Events(ctx, st, run)
+	if err != nil {
+		return none, err
+	}
+	kinds := map[replay.Kind]bool{}
+	for _, e := range events {
+		kinds[e.Kind] = true
+	}
+	watch := "a fix on a live shop"
+	if kinds[replay.KindCrash] {
+		watch = "a crash, a resume and a live fix"
+	}
+	r := evals.Result{Report: res.Report, Usage: res.Usage, Score: evals.Grade(res.Report, *truth, evals.Seen(events))}
+	name := "live-" + snap.Meta.ID + ".json"
+	f := buildReplay(run, modelName, evals.Case{Snap: snap, Truth: *truth}, events, r)
+	return replay.IndexEntry{File: name, IncidentID: snap.Meta.ID, AlertTitle: snap.Meta.Alert.Title, Name: truth.Name,
+		Model: f.Model, Solved: r.Score.Solved, HeldOut: truth.HeldOut, Steps: res.Steps, Featured: watch}, writeJSON(filepath.Join(out, name), f)
 }
 
 func buildReplay(run, name string, c evals.Case, events []replay.Event, r evals.Result) replay.File {

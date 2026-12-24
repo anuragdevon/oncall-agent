@@ -186,6 +186,6 @@ export function createMap(host, services, { compact = false, metrics = true, ins
 }
 
 export const SHOP = [
-  { name: 'gateway', dependsOn: ['orders'] }, { name: 'orders', dependsOn: ['payments', 'orders-db', 'catalog-cache'] },
-  { name: 'payments', dependsOn: ['cardnet'] }, { name: 'cardnet', dependsOn: [] }, { name: 'orders-db', dependsOn: [] }, { name: 'catalog-cache', dependsOn: [] },
+  { name: 'gateway', dependsOn: ['orders'] }, { name: 'orders', dependsOn: ['payments', 'catalog-cache'] },
+  { name: 'payments', dependsOn: ['cardnet'] }, { name: 'cardnet', dependsOn: [] }, { name: 'catalog-cache', dependsOn: [] },
 ];

@@ -73,12 +73,21 @@ type call struct {
 	args json.RawMessage
 }
 
+// wholeSystem is the number of services up to which one call per tool shows everything.
+const wholeSystem = 8
+
 func overview(snap *incident.Snapshot) []call {
-	calls := []call{
-		{"summarize_logs", json.RawMessage(`{}`)},
-		{"list_metrics", json.RawMessage(`{}`)},
-		{"list_deploys", json.RawMessage(`{"diff":true}`)},
-		{"get_config", json.RawMessage(`{}`)},
+	calls := []call{{"list_metrics", json.RawMessage(`{}`)}}
+	if len(snap.Meta.Services) <= wholeSystem {
+		calls = append(calls, call{"summarize_logs", json.RawMessage(`{}`)},
+			call{"list_deploys", json.RawMessage(`{"diff":true}`)}, call{"get_config", json.RawMessage(`{}`)})
+	} else {
+		// Tool results are capped, so ask service by service: nothing may be cut from what it sees.
+		for _, svc := range snap.Meta.Services {
+			one, _ := json.Marshal(map[string]any{"service": svc.Name})
+			diff, _ := json.Marshal(map[string]any{"service": svc.Name, "diff": true})
+			calls = append(calls, call{"summarize_logs", one}, call{"list_deploys", diff}, call{"get_config", one})
+		}
 	}
 	ids := make([]string, len(snap.Metrics))
 	for i, s := range snap.Metrics {
