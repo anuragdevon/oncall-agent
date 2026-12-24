@@ -1,0 +1,46 @@
+{
+  "current": {
+    "catalog-cache": {
+      "max_entries": "5000",
+      "snapshot_interval_s": "5",
+      "ttl_s": "10"
+    },
+    "gateway": {
+      "access_log_sample": "12",
+      "max_in_flight": "12",
+      "orders_timeout_ms": "6000"
+    },
+    "orders": {
+      "access_log_sample": "12",
+      "backup_rate_mb_s": "3",
+      "cache_timeout_ms": "150",
+      "db_acquire_timeout_ms": "500",
+      "db_pool_size": "16",
+      "payments_max_attempts": "2",
+      "payments_retry_backoff_ms": "100",
+      "payments_timeout_ms": "1500",
+      "slow_query_ms": "200",
+      "stock_reconcile_batch": "160",
+      "stock_reconcile_enabled": "true"
+    },
+    "payments": {
+      "access_log_sample": "12",
+      "cardnet_api_version": "2026-06",
+      "cardnet_pool_size": "32",
+      "cardnet_timeout_ms": "800",
+      "max_queue": "64",
+      "memory_limit_mb": "128"
+    }
+  },
+  "changes": [
+    {
+      "id": "C1",
+      "time": "2026-12-22T18:27:57Z",
+      "service": "gateway",
+      "key": "orders_timeout_ms",
+      "old": "5000",
+      "new": "6000",
+      "author": "rohit"
+    }
+  ]
+}

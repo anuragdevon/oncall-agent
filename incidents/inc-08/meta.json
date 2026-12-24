@@ -1,0 +1,40 @@
+{
+  "id": "inc-08",
+  "alert": {
+    "title": "Gateway 5xx rate above 5%",
+    "service": "gateway",
+    "detail": "error_rate_pct on gateway was above 5 for 3 s (19.7 when the alert fired)",
+    "fired_at": "2026-12-24T13:27:31.561Z"
+  },
+  "start": "2026-12-24T13:27:03.561Z",
+  "end": "2026-12-24T13:28:08.561Z",
+  "services": [
+    {
+      "name": "gateway",
+      "depends_on": [
+        "orders"
+      ]
+    },
+    {
+      "name": "orders",
+      "depends_on": [
+        "catalog-cache",
+        "payments"
+      ]
+    },
+    {
+      "name": "catalog-cache",
+      "depends_on": []
+    },
+    {
+      "name": "payments",
+      "depends_on": [
+        "cardnet"
+      ]
+    },
+    {
+      "name": "cardnet",
+      "depends_on": []
+    }
+  ]
+}

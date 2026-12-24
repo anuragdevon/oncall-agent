@@ -1,0 +1,27 @@
+[
+  {
+    "id": "D1",
+    "time": "2026-12-22T06:40:57Z",
+    "service": "payments",
+    "version": "3.7.3",
+    "prev": "3.7.2",
+    "summary": "Log the order reference with each charge"
+  },
+  {
+    "id": "D2",
+    "time": "2026-12-23T09:38:57Z",
+    "service": "gateway",
+    "version": "2.9.4",
+    "prev": "2.9.3",
+    "summary": "Return Retry-After on 503"
+  },
+  {
+    "id": "D3",
+    "time": "2026-12-24T13:27:20.562Z",
+    "service": "orders",
+    "version": "5.2.1",
+    "prev": "5.2.0",
+    "summary": "Trim whitespace in customer notes",
+    "diff": "-\tnote := in.Note\n+\tnote := strings.TrimSpace(in.Note)"
+  }
+]

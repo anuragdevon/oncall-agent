@@ -1,0 +1,40 @@
+{
+  "id": "inc-07",
+  "alert": {
+    "title": "Payments p99 latency above 700 ms",
+    "service": "payments",
+    "detail": "latency_p99_ms on payments was above 700 for 3 s (1840.0 when the alert fired)",
+    "fired_at": "2026-12-24T13:27:31.407Z"
+  },
+  "start": "2026-12-24T13:27:03.407Z",
+  "end": "2026-12-24T13:28:08.407Z",
+  "services": [
+    {
+      "name": "gateway",
+      "depends_on": [
+        "orders"
+      ]
+    },
+    {
+      "name": "orders",
+      "depends_on": [
+        "catalog-cache",
+        "payments"
+      ]
+    },
+    {
+      "name": "catalog-cache",
+      "depends_on": []
+    },
+    {
+      "name": "payments",
+      "depends_on": [
+        "cardnet"
+      ]
+    },
+    {
+      "name": "cardnet",
+      "depends_on": []
+    }
+  ]
+}

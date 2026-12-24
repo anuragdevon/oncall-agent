@@ -1,0 +1,23 @@
+{
+  "id": "inc-01",
+  "name": "Receipts that are never let go",
+  "service": "payments",
+  "cause": "memory_leak",
+  "evidence": [
+    [
+      "M:payments.memory_mb"
+    ],
+    [
+      "L377",
+      "L893",
+      "M:payments.restarts_total"
+    ]
+  ],
+  "fix": {
+    "kind": "restart",
+    "service": "payments",
+    "reason": "Frees the memory for now; receipts need a size or age limit in code."
+  },
+  "held_out": false,
+  "story": "Payments keeps every itemised receipt it renders and never removes one. Memory climbs to the 128 MB limit, the process is killed, and charges in flight fail until it is back. Then it starts again."
+}

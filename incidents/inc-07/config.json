@@ -1,0 +1,46 @@
+{
+  "current": {
+    "catalog-cache": {
+      "max_entries": "5000",
+      "snapshot_interval_s": "5",
+      "ttl_s": "10"
+    },
+    "gateway": {
+      "access_log_sample": "5",
+      "max_in_flight": "128",
+      "orders_timeout_ms": "6000"
+    },
+    "orders": {
+      "access_log_sample": "5",
+      "backup_rate_mb_s": "3",
+      "cache_timeout_ms": "150",
+      "db_acquire_timeout_ms": "500",
+      "db_pool_size": "8",
+      "payments_max_attempts": "6",
+      "payments_retry_backoff_ms": "0",
+      "payments_timeout_ms": "500",
+      "slow_query_ms": "200",
+      "stock_reconcile_batch": "160",
+      "stock_reconcile_enabled": "true"
+    },
+    "payments": {
+      "access_log_sample": "5",
+      "cardnet_api_version": "2026-06",
+      "cardnet_pool_size": "6",
+      "cardnet_timeout_ms": "800",
+      "max_queue": "60",
+      "memory_limit_mb": "128"
+    }
+  },
+  "changes": [
+    {
+      "id": "C1",
+      "time": "2026-12-22T19:09:57Z",
+      "service": "catalog-cache",
+      "key": "max_entries",
+      "old": "2000",
+      "new": "5000",
+      "author": "meera"
+    }
+  ]
+}

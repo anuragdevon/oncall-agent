@@ -1,0 +1,27 @@
+[
+  {
+    "id": "D1",
+    "time": "2026-12-22T06:48:57Z",
+    "service": "orders",
+    "version": "5.2.0",
+    "prev": "5.1.7",
+    "summary": "Show item count in order history"
+  },
+  {
+    "id": "D2",
+    "time": "2026-12-23T09:33:57Z",
+    "service": "catalog-cache",
+    "version": "1.6.2",
+    "prev": "1.6.1",
+    "summary": "Report entry count as a metric"
+  },
+  {
+    "id": "D3",
+    "time": "2026-12-24T13:27:22.407Z",
+    "service": "catalog-cache",
+    "version": "1.6.3",
+    "prev": "1.6.2",
+    "summary": "Log snapshot size in bytes",
+    "diff": "+\t\"bytes\", len(b),"
+  }
+]

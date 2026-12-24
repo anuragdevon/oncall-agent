@@ -1,0 +1,40 @@
+{
+  "id": "inc-05",
+  "alert": {
+    "title": "Orders p99 latency above 800 ms",
+    "service": "orders",
+    "detail": "latency_p99_ms on orders was above 800 for 3 s (1541.0 when the alert fired)",
+    "fired_at": "2026-12-24T13:27:32.144Z"
+  },
+  "start": "2026-12-24T13:27:03.144Z",
+  "end": "2026-12-24T13:28:08.144Z",
+  "services": [
+    {
+      "name": "gateway",
+      "depends_on": [
+        "orders"
+      ]
+    },
+    {
+      "name": "orders",
+      "depends_on": [
+        "catalog-cache",
+        "payments"
+      ]
+    },
+    {
+      "name": "catalog-cache",
+      "depends_on": []
+    },
+    {
+      "name": "payments",
+      "depends_on": [
+        "cardnet"
+      ]
+    },
+    {
+      "name": "cardnet",
+      "depends_on": []
+    }
+  ]
+}

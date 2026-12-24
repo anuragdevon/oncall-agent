@@ -1,0 +1,40 @@
+{
+  "id": "inc-11",
+  "alert": {
+    "title": "Orders 5xx rate above 5%",
+    "service": "orders",
+    "detail": "error_rate_pct on orders was above 5 for 3 s (13.5 when the alert fired)",
+    "fired_at": "2026-12-24T13:27:34.015Z"
+  },
+  "start": "2026-12-24T13:27:04.016Z",
+  "end": "2026-12-24T13:28:09.016Z",
+  "services": [
+    {
+      "name": "gateway",
+      "depends_on": [
+        "orders"
+      ]
+    },
+    {
+      "name": "orders",
+      "depends_on": [
+        "catalog-cache",
+        "payments"
+      ]
+    },
+    {
+      "name": "catalog-cache",
+      "depends_on": []
+    },
+    {
+      "name": "payments",
+      "depends_on": [
+        "cardnet"
+      ]
+    },
+    {
+      "name": "cardnet",
+      "depends_on": []
+    }
+  ]
+}

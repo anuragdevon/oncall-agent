@@ -1,0 +1,25 @@
+{
+  "id": "inc-05",
+  "name": "Just the nightly backup",
+  "service": "orders",
+  "cause": "no_fault",
+  "evidence": [
+    [
+      "L424",
+      "L437",
+      "M:orders.latency_p99_ms",
+      "M:gateway.latency_p99_ms",
+      "M:orders.latency_p50_ms",
+      "M:gateway.latency_p50_ms",
+      "M:orders.error_rate_pct",
+      "M:gateway.error_rate_pct",
+      "M:orders.db_query_p99_ms"
+    ]
+  ],
+  "fix": {
+    "kind": "none",
+    "reason": "Latency recovered by itself and no request failed."
+  },
+  "held_out": false,
+  "story": "The nightly backup held the database write lock for about two seconds. New orders waited, then went through. Nothing failed and latency was back to normal within seconds of the alert."
+}

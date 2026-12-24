@@ -1,0 +1,27 @@
+[
+  {
+    "id": "D1",
+    "time": "2026-12-22T06:50:57Z",
+    "service": "catalog-cache",
+    "version": "1.6.2",
+    "prev": "1.6.1",
+    "summary": "Report entry count as a metric"
+  },
+  {
+    "id": "D2",
+    "time": "2026-12-23T09:31:57Z",
+    "service": "orders",
+    "version": "5.2.0",
+    "prev": "5.1.7",
+    "summary": "Show item count in order history"
+  },
+  {
+    "id": "D3",
+    "time": "2026-12-24T13:27:22.863Z",
+    "service": "payments",
+    "version": "3.7.4",
+    "prev": "3.7.3",
+    "summary": "Count declines by card brand",
+    "diff": "+\tdeclines.WithLabel(brand).Inc()"
+  }
+]
