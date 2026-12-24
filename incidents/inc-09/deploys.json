@@ -1,15 +1,16 @@
 [
   {
     "id": "D1",
-    "time": "2026-12-22T06:48:57Z",
+    "time": "2026-12-22T06:28:12Z",
     "service": "orders",
     "version": "5.2.0",
     "prev": "5.1.7",
-    "summary": "Show item count in order history"
+    "summary": "Check indexes when orders starts and create any that are missing",
+    "diff": "+\tfor _, ix := range indexes {\n+\t\tcreated += o.ensureIndex(ix) // runs before we accept traffic\n+\t}"
   },
   {
     "id": "D2",
-    "time": "2026-12-23T09:38:57Z",
+    "time": "2026-12-23T09:50:12Z",
     "service": "gateway",
     "version": "2.9.4",
     "prev": "2.9.3",
@@ -17,7 +18,7 @@
   },
   {
     "id": "D3",
-    "time": "2026-12-24T13:27:33.284Z",
+    "time": "2026-12-24T13:38:48.125Z",
     "service": "payments",
     "version": "3.7.4",
     "prev": "3.7.3",

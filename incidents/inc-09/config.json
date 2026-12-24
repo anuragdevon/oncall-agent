@@ -35,7 +35,7 @@
   "changes": [
     {
       "id": "C1",
-      "time": "2026-12-22T19:09:57Z",
+      "time": "2026-12-22T19:21:12Z",
       "service": "catalog-cache",
       "key": "max_entries",
       "old": "2000",
@@ -44,7 +44,7 @@
     },
     {
       "id": "C2",
-      "time": "2026-12-24T13:27:25.284Z",
+      "time": "2026-12-24T13:38:40.125Z",
       "service": "catalog-cache",
       "key": "ttl_s",
       "old": "10",

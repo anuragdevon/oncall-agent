@@ -43,8 +43,10 @@ var defaultVersions = map[string]string{
 
 // Releases and settings from before the evidence window. Each leads to the defaults above.
 var (
-	pastGateway  = incident.Deploy{Service: gatewayName, Version: "2.9.4", Prev: "2.9.3", Summary: "Return Retry-After on 503"}
-	pastOrders   = incident.Deploy{Service: ordersName, Version: "5.2.0", Prev: "5.1.7", Summary: "Show item count in order history"}
+	pastGateway = incident.Deploy{Service: gatewayName, Version: "2.9.4", Prev: "2.9.3", Summary: "Return Retry-After on 503"}
+	pastOrders  = incident.Deploy{Service: ordersName, Version: "5.2.0", Prev: "5.1.7", Summary: "Show item count in order history"}
+	pastIndexes = incident.Deploy{Service: ordersName, Version: "5.2.0", Prev: "5.1.7", Summary: "Check indexes when orders starts and create any that are missing",
+		Diff: "+\tfor _, ix := range indexes {\n+\t\tcreated += o.ensureIndex(ix) // runs before we accept traffic\n+\t}"}
 	pastCache    = incident.Deploy{Service: cacheName, Version: "1.6.2", Prev: "1.6.1", Summary: "Report entry count as a metric"}
 	pastPayments = incident.Deploy{Service: paymentsName, Version: "3.7.3", Prev: "3.7.2", Summary: "Log the order reference with each charge"}
 
@@ -332,7 +334,7 @@ var scenarios = []scenario{
 		id: "inc-09", name: "The index that never came back", service: ordersName, cause: "slow_query",
 		fix:   incident.Fix{Kind: incident.FixRestart, Service: ordersName, Reason: "The startup schema check recreates the missing index."},
 		story: "A supplier import dropped an index to load faster, then stopped on a repeated row and never rebuilt it. Order history now reads the whole order_items table for every order it shows.",
-		rule:  historySlow, past: []incident.Deploy{pastOrders, pastGateway}, pastCfg: []incident.ConfigChange{pastEntries},
+		rule:  historySlow, past: []incident.Deploy{pastIndexes, pastGateway}, pastCfg: []incident.ConfigChange{pastEntries},
 		orders: 150000, before: historyLoad, after: historyLoad,
 		events: []event{
 			setConfig(-4*second, cacheName, "ttl_s", "8", "meera"),

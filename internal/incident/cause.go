@@ -16,7 +16,7 @@ var Causes = map[Cause]string{
 	"traffic_surge":       "genuine demand rose beyond capacity",
 	"expired_credential":  "a key, token or certificate expired",
 	"lock_contention":     "work is serialised behind a contended lock",
-	"no_fault":            "false alarm: the system is healthy",
+	"no_fault":            "false alarm: a brief or expected blip that cleared by itself and needs no action",
 	"disk_full":           "a disk or volume filled up",
 	"dns_failure":         "names stopped resolving",
 	"network_partition":   "services can't reach each other",

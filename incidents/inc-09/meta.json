@@ -3,11 +3,11 @@
   "alert": {
     "title": "Gateway p99 latency above 450 ms",
     "service": "gateway",
-    "detail": "latency_p99_ms on gateway was above 450 for 3 s (579.9 when the alert fired)",
-    "fired_at": "2026-12-24T13:27:32.283Z"
+    "detail": "latency_p99_ms on gateway was above 450 for 3 s (562.6 when the alert fired)",
+    "fired_at": "2026-12-24T13:38:47.125Z"
   },
-  "start": "2026-12-24T13:27:04.284Z",
-  "end": "2026-12-24T13:28:09.284Z",
+  "start": "2026-12-24T13:38:19.125Z",
+  "end": "2026-12-24T13:39:24.125Z",
   "services": [
     {
       "name": "gateway",
