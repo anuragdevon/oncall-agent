@@ -9,6 +9,7 @@ import (
 
 	"github.com/anuragdevon/oncall-agent/internal/agentapi"
 	"github.com/anuragdevon/oncall-agent/internal/incident"
+	"github.com/anuragdevon/oncall-agent/internal/model"
 	"github.com/anuragdevon/oncall-agent/internal/tools"
 )
 
@@ -45,7 +46,12 @@ func (b Baseline) Investigate(ctx context.Context, snap *incident.Snapshot, _ in
 	}
 	p.WriteString("\nGive your report now.")
 
-	res, err := b.M.Complete(ctx, agentapi.Request{System: baselineSystem(), Prompt: p.String(), Schema: reportSchema()})
+	req := agentapi.Request{System: baselineSystem(), Prompt: p.String(), Schema: reportSchema()}
+	res, err := b.M.Complete(ctx, req)
+	// The agent may repair a malformed reply, so the baseline gets the same chance.
+	for try := 0; try < 2 && model.KindOf(err) == model.BadReply; try++ {
+		res, err = b.M.Complete(ctx, req)
+	}
 	if err != nil {
 		if b.Paused != nil && b.Paused(err) {
 			return Outcome{}, fmt.Errorf("%w: %v", ErrPaused, err)
