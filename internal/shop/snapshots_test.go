@@ -42,6 +42,7 @@ func TestIncidentSet(t *testing.T) {
 }
 
 func TestSnapshots(t *testing.T) {
+	t.Parallel()
 	for i := range scenarios {
 		sc := &scenarios[i]
 		t.Run(sc.id, func(t *testing.T) {

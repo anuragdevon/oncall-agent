@@ -22,6 +22,7 @@ func TestBreakAndFix(t *testing.T) {
 	if testing.Short() {
 		t.Skip("starts real processes")
 	}
+	t.Parallel()
 	for i := range scenarios {
 		sc := &scenarios[i]
 		if sc.fix.Kind == incident.FixNone {
