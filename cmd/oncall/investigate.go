@@ -47,8 +47,8 @@ func investigate(ctx context.Context, args []string) error {
 	if *run == "" {
 		*run = snap.Meta.ID + "-" + time.Now().Format("0102-150405")
 	}
-	if strings.ContainsAny(*run, `/\`) || strings.Contains(*run, "..") {
-		return errors.New("a run ID can't contain a path")
+	if err := checkID("run", *run); err != nil {
+		return err
 	}
 	st, err := openStore(*data)
 	if err != nil {
@@ -58,7 +58,7 @@ func investigate(ctx context.Context, args []string) error {
 	if err := incident.Save(snapshotDir(*data, *run), snap); err != nil {
 		return err
 	}
-	fmt.Printf("run %s\nalert: %s: %s\n\n", *run, snap.Meta.Alert.Title, snap.Meta.Alert.Detail)
+	fmt.Printf("run %s\nalert: %s: %s\n\n", *run, clean(snap.Meta.Alert.Title), clean(snap.Meta.Alert.Detail))
 	d := evals.AgentDeps(st, newModel(*name), snap)
 	d.Observe = printEvent
 	res, err := agent.Run(ctx, d, agent.Options{RunID: *run, Incident: snap.Meta})
@@ -71,8 +71,8 @@ func resume(ctx context.Context, args []string) error {
 	name := fs.String("model", model.Haiku, "the model the run started with")
 	run := fs.String("run", "", "run ID")
 	fs.Parse(args)
-	if *run == "" {
-		return errors.New("give -run")
+	if err := checkID("run", *run); err != nil {
+		return err
 	}
 	snap, err := incident.Load(snapshotDir(*data, *run))
 	if err != nil {
@@ -94,7 +94,7 @@ func finish(res *agent.Result, err error) error {
 		return err
 	}
 	if r := res.Report; r != nil {
-		fmt.Printf("\ncause: %s in %s (confidence %.0f%%)\n%s\n", r.Cause, r.Service, r.Confidence*100, clean(r.Summary))
+		fmt.Printf("\ncause: %s in %s (confidence %.0f%%)\n%s\n", clean(string(r.Cause)), clean(r.Service), r.Confidence*100, clean(r.Summary))
 		for _, c := range r.Evidence {
 			fmt.Printf("  %-32s %s\n", clean(c.ID), clean(c.Why))
 		}
@@ -127,8 +127,11 @@ func approve(ctx context.Context, args []string) error {
 	run := fs.String("run", "", "run ID")
 	live := fs.String("live", "", "control address of the running shop")
 	fs.Parse(args)
-	if *run == "" || *live == "" {
-		return errors.New("give -run and -live")
+	if err := checkID("run", *run); err != nil {
+		return err
+	}
+	if *live == "" {
+		return errors.New("give -live, the control address of the running shop")
 	}
 	snap, err := incident.Load(snapshotDir(*data, *run))
 	if err != nil {
@@ -202,14 +205,4 @@ func printEvent(e replay.Event) {
 	case e.Note != "":
 		fmt.Printf("%2d  [%s] %s\n", e.Seq, e.Kind, clean(e.Note))
 	}
-}
-
-// clean drops control characters, so recorded text can't drive the terminal.
-func clean(s string) string {
-	return strings.Map(func(r rune) rune {
-		if r < 0x20 || (r >= 0x7f && r < 0xa0) {
-			return ' '
-		}
-		return r
-	}, s)
 }

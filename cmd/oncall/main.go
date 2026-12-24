@@ -3,13 +3,11 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strings"
 	"syscall"
 
 	"github.com/anuragdevon/oncall-agent/internal/agentapi"
@@ -46,7 +44,7 @@ func main() {
 		os.Exit(2)
 	}
 	if err := cmds[os.Args[1]](ctx, os.Args[2:]); err != nil {
-		fmt.Fprintln(os.Stderr, "oncall:", err)
+		fmt.Fprintln(os.Stderr, "oncall:", cleanLines(err.Error()))
 		os.Exit(1)
 	}
 }
@@ -66,8 +64,8 @@ func openStore(dir string) (*store.Store, error) {
 }
 
 func loadIncident(root, id string) (*incident.Snapshot, error) {
-	if id == "" || strings.ContainsAny(id, `/\`) || strings.Contains(id, "..") {
-		return nil, errors.New("give -incident, such as inc-01")
+	if err := checkID("incident", id); err != nil {
+		return nil, err
 	}
 	return incident.Load(filepath.Join(root, "incidents", id))
 }
