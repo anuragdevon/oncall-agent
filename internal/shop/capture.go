@@ -45,7 +45,7 @@ func (v view) deploys(service, version string) []string {
 func (v view) changes(service, key string) []string {
 	var ids []string
 	for _, c := range v.Config.Changes {
-		if c.Service == service && c.Key == key {
+		if c.Service == service && c.Key == key && c.Author != fixAuthor {
 			ids = append(ids, c.ID)
 		}
 	}
@@ -140,6 +140,20 @@ func (s *Stack) Snapshot() (*incident.Snapshot, error) {
 	return snap, nil
 }
 
+// TruthFor returns the ground truth of an incident with the evidence IDs of this snapshot of it, for
+// runs on a live shop. It fails if the snapshot was taken before all the evidence had appeared.
+// Only evals and replay export may call it: nothing an agent can reach, Client included, offers it.
+func TruthFor(id string, snap *incident.Snapshot) (*incident.Truth, error) {
+	sc := scenarioByID(id)
+	if sc == nil {
+		return nil, fmt.Errorf("shop: unknown incident %q", id)
+	}
+	if snap == nil || snap.Meta.ID != id {
+		return nil, fmt.Errorf("shop: the snapshot is not of %s", id)
+	}
+	return sc.truthFor(snap)
+}
+
 // truthFor names the evidence in a snapshot of the scenario. It fails if any of it is missing.
 func (sc *scenario) truthFor(snap *incident.Snapshot) (*incident.Truth, error) {
 	t := &incident.Truth{
@@ -199,7 +213,7 @@ func captureOne(ctx context.Context, root string, opt StartOptions, logf func(st
 	if fired, broke := snap.Meta.Alert.FiredAt, st.brokeAt; st.sc.cause != "memory_leak" && fired.Before(broke) {
 		return fmt.Errorf("%s: alert fired %s early", opt.Incident, broke.Sub(fired).Round(time.Millisecond))
 	}
-	truth, err := st.sc.truthFor(snap)
+	truth, err := TruthFor(opt.Incident, snap)
 	if err != nil {
 		return err
 	}

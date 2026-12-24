@@ -99,7 +99,7 @@ func checkOrder(t *testing.T, s *incident.Snapshot) {
 // checkTruth finds the evidence again from the snapshot, so a signal that went missing, or an ID
 // that points at the wrong line, shows up as a difference.
 func checkTruth(t *testing.T, sc *scenario, s *incident.Snapshot, truth *incident.Truth) {
-	want, err := sc.truthFor(s)
+	want, err := TruthFor(sc.id, s)
 	if err != nil {
 		t.Fatal(err)
 	}

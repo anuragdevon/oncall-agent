@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -30,12 +32,29 @@ type appliedReply struct {
 }
 
 // Handler exposes a stack to Client: POST /fix, GET /applied, GET /health, GET /snapshot.
-// It has no authentication, so serve it on a loopback address only.
+//
+// It has no password, so it guards against the one untrusted party that can reach a loopback port:
+// a web page in the user's browser. The Host header must be the loopback address being served, which
+// stops DNS rebinding, and cross-origin writes are refused. Serve it on a listener from ListenLoopback.
 func (s *Stack) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /fix", func(w http.ResponseWriter, r *http.Request) {
+		if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" {
+			http.Error(w, "send application/json", http.StatusUnsupportedMediaType)
+			return
+		}
+		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxFixBody))
+		if err != nil {
+			code := http.StatusBadRequest
+			var tooBig *http.MaxBytesError
+			if errors.As(err, &tooBig) {
+				code = http.StatusRequestEntityTooLarge
+			}
+			http.Error(w, err.Error(), code)
+			return
+		}
 		var in fixRequest
-		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		if err := json.Unmarshal(b, &in); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
@@ -61,7 +80,34 @@ func (s *Stack) Handler() http.Handler {
 		}
 		writeBody(w, 200, snap)
 	})
-	return mux
+	return localOnly(http.NewCrossOriginProtection().Handler(mux))
+}
+
+const maxFixBody = 16 << 10
+
+// localOnly refuses requests that did not arrive on a loopback address, or whose Host header is
+// anything but that address and port. A rebound DNS name still sends its own name as the Host.
+func localOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		served, ok := r.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr)
+		if !ok || !served.IP.IsLoopback() || r.Host != served.String() {
+			http.Error(w, "this API answers only on its own loopback address", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// ListenLoopback listens on addr, which must be a loopback IP and port such as 127.0.0.1:7341.
+func ListenLoopback(addr string) (net.Listener, error) {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
+	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
+		return nil, fmt.Errorf("shop: %q is not a loopback IP address; use one such as 127.0.0.1:7341", addr)
+	}
+	return net.Listen("tcp", addr)
 }
 
 // Client controls a shop that runs in another process.
@@ -113,13 +159,20 @@ func (c *Client) Snapshot(ctx context.Context) (*incident.Snapshot, error) {
 }
 
 func (c *Client) do(ctx context.Context, method, path string, in, out any) error {
-	b, err := json.Marshal(in)
+	var body io.Reader
+	if in != nil {
+		b, err := json.Marshal(in)
+		if err != nil {
+			return err
+		}
+		body = bytes.NewReader(b)
+	}
+	r, err := http.NewRequestWithContext(ctx, method, c.base+path, body)
 	if err != nil {
 		return err
 	}
-	r, err := http.NewRequestWithContext(ctx, method, c.base+path, bytes.NewReader(b))
-	if err != nil {
-		return err
+	if in != nil {
+		r.Header.Set("Content-Type", "application/json")
 	}
 	resp, err := c.http.Do(r)
 	if err != nil {

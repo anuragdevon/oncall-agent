@@ -29,9 +29,12 @@
 // outlive the caller, run it on its own (`shop run -incident inc-04 -addr 127.0.0.1:7341`) and use
 // Dial, whose Client has the same Apply, Applied, Healthy and WaitHealthy. Both satisfy Control.
 //
+// That API listens on loopback only and refuses requests a web page could have made.
+//
 // Starting again with a DataDir where a fix was applied brings the shop back in its fixed state.
 //
-// CaptureAll records incidents into <root>/incidents and <root>/truth.
+// CaptureAll records incidents into <root>/incidents and <root>/truth. TruthFor gives the ground
+// truth of a snapshot from a live run; it is for evals and replay export only.
 //
 // Services die with the process that started them, even if that process is killed outright.
 package shop

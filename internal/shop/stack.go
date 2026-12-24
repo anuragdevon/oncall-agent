@@ -41,6 +41,9 @@ type Control interface {
 	Healthy(ctx context.Context) (bool, string)
 }
 
+// fixAuthor signs the config changes made by Apply, so they are never taken for the cause.
+const fixAuthor = "oncall-agent"
+
 type appliedFix struct {
 	Fix  incident.Fix `json:"fix"`
 	Done bool         `json:"done"`
@@ -676,7 +679,7 @@ func (s *Stack) Apply(ctx context.Context, key string, f incident.Fix) error {
 	case incident.FixRestart:
 		err = s.restart(f.Service)
 	case incident.FixSetConfig:
-		err = s.setConfig(f.Service, f.Key, f.Value, "oncall-agent")
+		err = s.setConfig(f.Service, f.Key, f.Value, fixAuthor)
 	}
 	if err != nil {
 		return err

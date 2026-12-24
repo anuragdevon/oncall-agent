@@ -64,20 +64,25 @@ func capture(ctx context.Context, args []string) error {
 func run(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	id := fs.String("incident", "", "incident ID")
-	addr := fs.String("addr", "127.0.0.1:7341", "address for the control API; keep it on loopback")
+	addr := fs.String("addr", "127.0.0.1:7341", "loopback address for the control API")
 	data := fs.String("data", "", "data directory; default a temporary one")
 	healthy := fs.Duration("healthy", 10*time.Second, "time before things go wrong")
 	fs.Parse(args)
+	ln, err := shop.ListenLoopback(*addr)
+	if err != nil {
+		return err
+	}
+	defer ln.Close()
 	st, err := shop.Start(ctx, shop.StartOptions{Incident: *id, DataDir: *data, Healthy: *healthy})
 	if err != nil {
 		return err
 	}
 	defer st.Close()
-	srv := &http.Server{Addr: *addr, Handler: st.Handler()}
+	srv := &http.Server{Handler: st.Handler(), ReadHeaderTimeout: 5 * time.Second}
 	failed := make(chan error, 1)
-	go func() { failed <- srv.ListenAndServe() }()
+	go func() { failed <- srv.Serve(ln) }()
 	defer srv.Close()
-	logf("%s is running; control API on http://%s", *id, *addr)
+	logf("%s is running; control API on http://%s", *id, ln.Addr())
 	go func() {
 		if a, err := st.WaitAlert(ctx); err == nil {
 			logf("alert: %s: %s", a.Title, a.Detail)
