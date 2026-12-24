@@ -2,7 +2,9 @@ package agent
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -309,14 +311,26 @@ func TestARunBeingWorkedOnCannotBeResumed(t *testing.T) {
 
 func TestLosingTheLeaseStopsTheWorker(t *testing.T) {
 	d, tools := deps(t, nil)
-	d.LeaseTTL = time.Millisecond
+	path := filepath.Join(t.TempDir(), "j.db")
+	s, err := store.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	d.Store = s
 	d.Model = &thief{Model: script(callLogs, conclude), steal: func() {
-		// Wait out the lease, then take the run as another worker would.
-		if _, err := d.Store.AcquireWait(context.Background(), "r1", time.Minute, 10*time.Second); err != nil {
+		// What a takeover does to the row, without having to wait for the lease to run out.
+		db, err := sql.Open("sqlite", path)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer db.Close()
+		if _, err := db.Exec("UPDATE runs SET fence = fence + 1"); err != nil {
 			t.Error(err)
 		}
 	}}
-	_, err := Run(t.Context(), d, Options{RunID: "r1", Incident: meta})
+	_, err = Run(t.Context(), d, Options{RunID: "r1", Incident: meta})
 	if !errors.Is(err, store.ErrFenced) {
 		t.Fatalf("err = %v, want ErrFenced", err)
 	}

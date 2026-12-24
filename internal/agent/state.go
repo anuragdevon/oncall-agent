@@ -47,6 +47,9 @@ type turn struct {
 func newState() *state { return &state{seen: map[string]bool{}} }
 
 func (s *state) apply(e store.Event) {
+	if s.report != nil {
+		return // what follows a report is the fix's story, told by package remedy
+	}
 	// Time between a crash or pause and the resume isn't working time.
 	if _, resumed := e.Data.(store.Resumed); !resumed && !s.last.IsZero() {
 		s.active += max(0, e.At.Sub(s.last))
