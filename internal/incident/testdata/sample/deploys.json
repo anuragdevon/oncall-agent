@@ -1,0 +1,19 @@
+[
+  {
+    "id": "D1",
+    "time": "2026-12-22T14:05:11Z",
+    "service": "payments",
+    "version": "3.7.3",
+    "prev": "3.7.2",
+    "summary": "Add currency to charge logs"
+  },
+  {
+    "id": "D2",
+    "time": "2026-12-24T09:30:16.000Z",
+    "service": "orders",
+    "version": "5.2.1",
+    "prev": "5.2.0",
+    "summary": "Trim whitespace in customer notes",
+    "diff": "-\tnote := in.Note\n+\tnote := strings.TrimSpace(in.Note)"
+  }
+]

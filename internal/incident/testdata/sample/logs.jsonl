@@ -1,0 +1,94 @@
+{"id":"L1","time":"2026-12-24T09:30:01.100Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"20.00","ms":70,"req":"r1000"}}
+{"id":"L2","time":"2026-12-24T09:30:01.120Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c100","total":"20.00","req":"r1000"}}
+{"id":"L3","time":"2026-12-24T09:30:01.122Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r1000"}}
+{"id":"L4","time":"2026-12-24T09:30:03.050Z","service":"gateway","level":"info","msg":"request","fields":{"method":"GET","path":"/products/sku-01","status":200,"ms":4,"req":"r1025"}}
+{"id":"L5","time":"2026-12-24T09:30:05.199Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"46.14","ms":94,"req":"r104a"}}
+{"id":"L6","time":"2026-12-24T09:30:05.220Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c114","total":"46.14","req":"r104a"}}
+{"id":"L7","time":"2026-12-24T09:30:05.221Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r104a"}}
+{"id":"L8","time":"2026-12-24T09:30:07.249Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"59.21","ms":106,"req":"r106f"}}
+{"id":"L9","time":"2026-12-24T09:30:07.270Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c121","total":"59.21","req":"r106f"}}
+{"id":"L10","time":"2026-12-24T09:30:07.271Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r106f"}}
+{"id":"L11","time":"2026-12-24T09:30:09.299Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"72.28","ms":118,"req":"r1094"}}
+{"id":"L12","time":"2026-12-24T09:30:09.319Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c128","total":"72.28","req":"r1094"}}
+{"id":"L13","time":"2026-12-24T09:30:09.322Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r1094"}}
+{"id":"L14","time":"2026-12-24T09:30:09.400Z","service":"orders","level":"warn","msg":"deprecated request field","fields":{"field":"promo","client_version":"4.1"}}
+{"id":"L15","time":"2026-12-24T09:30:11.250Z","service":"gateway","level":"info","msg":"request","fields":{"method":"GET","path":"/products/sku-05","status":200,"ms":4,"req":"r10b9"}}
+{"id":"L16","time":"2026-12-24T09:30:13.399Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"98.42","ms":142,"req":"r10de"}}
+{"id":"L17","time":"2026-12-24T09:30:13.419Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c142","total":"98.42","req":"r10de"}}
+{"id":"L18","time":"2026-12-24T09:30:13.421Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r10de"}}
+{"id":"L19","time":"2026-12-24T09:30:15.449Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"111.49","ms":154,"req":"r1103"}}
+{"id":"L20","time":"2026-12-24T09:30:15.469Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c149","total":"111.49","req":"r1103"}}
+{"id":"L21","time":"2026-12-24T09:30:15.471Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r1103"}}
+{"id":"L22","time":"2026-12-24T09:30:16.200Z","service":"orders","level":"info","msg":"listening","fields":{"version":"5.2.1"}}
+{"id":"L23","time":"2026-12-24T09:30:17.500Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"124.56","ms":166,"req":"r1128"}}
+{"id":"L24","time":"2026-12-24T09:30:17.520Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c156","total":"124.56","req":"r1128"}}
+{"id":"L25","time":"2026-12-24T09:30:17.522Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r1128"}}
+{"id":"L26","time":"2026-12-24T09:30:19.450Z","service":"gateway","level":"info","msg":"request","fields":{"method":"GET","path":"/products/sku-09","status":200,"ms":4,"req":"r114d"}}
+{"id":"L27","time":"2026-12-24T09:30:21.600Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"150.70","ms":82,"req":"r1172"}}
+{"id":"L28","time":"2026-12-24T09:30:21.620Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c170","total":"150.70","req":"r1172"}}
+{"id":"L29","time":"2026-12-24T09:30:21.622Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r1172"}}
+{"id":"L30","time":"2026-12-24T09:30:23.650Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"163.77","ms":94,"req":"r1197"}}
+{"id":"L31","time":"2026-12-24T09:30:23.669Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c177","total":"163.77","req":"r1197"}}
+{"id":"L32","time":"2026-12-24T09:30:23.671Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r1197"}}
+{"id":"L33","time":"2026-12-24T09:30:25.700Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"176.84","ms":106,"req":"r11bc"}}
+{"id":"L34","time":"2026-12-24T09:30:25.720Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c184","total":"176.84","req":"r11bc"}}
+{"id":"L35","time":"2026-12-24T09:30:25.721Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r11bc"}}
+{"id":"L36","time":"2026-12-24T09:30:27.650Z","service":"gateway","level":"info","msg":"request","fields":{"method":"GET","path":"/products/sku-13","status":200,"ms":4,"req":"r11e1"}}
+{"id":"L37","time":"2026-12-24T09:30:28.100Z","service":"payments","level":"info","msg":"config reloaded","fields":{"changed":"cardnet_timeout_ms"}}
+{"id":"L38","time":"2026-12-24T09:30:29.779Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r1206"}}
+{"id":"L39","time":"2026-12-24T09:30:29.780Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":1,"status":502,"req":"r1206"}}
+{"id":"L40","time":"2026-12-24T09:30:29.959Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r1206"}}
+{"id":"L41","time":"2026-12-24T09:30:29.961Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":2,"status":502,"req":"r1206"}}
+{"id":"L42","time":"2026-12-24T09:30:29.999Z","service":"orders","level":"error","msg":"checkout failed","fields":{"customer":"c198","err":"payments: 502 card provider unavailable","req":"r1206"}}
+{"id":"L43","time":"2026-12-24T09:30:30.001Z","service":"gateway","level":"error","msg":"request failed","fields":{"method":"POST","path":"/checkout","status":502,"ms":302,"req":"r1206"}}
+{"id":"L44","time":"2026-12-24T09:30:31.849Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"215.05","ms":76,"req":"r122b"}}
+{"id":"L45","time":"2026-12-24T09:30:31.869Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c205","total":"215.05","req":"r122b"}}
+{"id":"L46","time":"2026-12-24T09:30:31.871Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r122b"}}
+{"id":"L47","time":"2026-12-24T09:30:33.879Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r1250"}}
+{"id":"L48","time":"2026-12-24T09:30:33.881Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":1,"status":502,"req":"r1250"}}
+{"id":"L49","time":"2026-12-24T09:30:34.059Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r1250"}}
+{"id":"L50","time":"2026-12-24T09:30:34.062Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":2,"status":502,"req":"r1250"}}
+{"id":"L51","time":"2026-12-24T09:30:34.099Z","service":"orders","level":"error","msg":"checkout failed","fields":{"customer":"c212","err":"payments: 502 card provider unavailable","req":"r1250"}}
+{"id":"L52","time":"2026-12-24T09:30:34.102Z","service":"gateway","level":"error","msg":"request failed","fields":{"method":"POST","path":"/checkout","status":502,"ms":302,"req":"r1250"}}
+{"id":"L53","time":"2026-12-24T09:30:35.849Z","service":"gateway","level":"info","msg":"request","fields":{"method":"GET","path":"/products/sku-17","status":200,"ms":4,"req":"r1275"}}
+{"id":"L54","time":"2026-12-24T09:30:38.000Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"254.26","ms":70,"req":"r129a"}}
+{"id":"L55","time":"2026-12-24T09:30:38.019Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c226","total":"254.26","req":"r129a"}}
+{"id":"L56","time":"2026-12-24T09:30:38.022Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r129a"}}
+{"id":"L57","time":"2026-12-24T09:30:40.029Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r12bf"}}
+{"id":"L58","time":"2026-12-24T09:30:40.031Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":1,"status":502,"req":"r12bf"}}
+{"id":"L59","time":"2026-12-24T09:30:40.209Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r12bf"}}
+{"id":"L60","time":"2026-12-24T09:30:40.211Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":2,"status":502,"req":"r12bf"}}
+{"id":"L61","time":"2026-12-24T09:30:40.249Z","service":"orders","level":"error","msg":"checkout failed","fields":{"customer":"c233","err":"payments: 502 card provider unavailable","req":"r12bf"}}
+{"id":"L62","time":"2026-12-24T09:30:40.251Z","service":"gateway","level":"error","msg":"request failed","fields":{"method":"POST","path":"/checkout","status":502,"ms":302,"req":"r12bf"}}
+{"id":"L63","time":"2026-12-24T09:30:42.080Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r12e4"}}
+{"id":"L64","time":"2026-12-24T09:30:42.081Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":1,"status":502,"req":"r12e4"}}
+{"id":"L65","time":"2026-12-24T09:30:42.260Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r12e4"}}
+{"id":"L66","time":"2026-12-24T09:30:42.262Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":2,"status":502,"req":"r12e4"}}
+{"id":"L67","time":"2026-12-24T09:30:42.300Z","service":"orders","level":"error","msg":"checkout failed","fields":{"customer":"c240","err":"payments: 502 card provider unavailable","req":"r12e4"}}
+{"id":"L68","time":"2026-12-24T09:30:42.302Z","service":"gateway","level":"error","msg":"request failed","fields":{"method":"POST","path":"/checkout","status":502,"ms":302,"req":"r12e4"}}
+{"id":"L69","time":"2026-12-24T09:30:44.050Z","service":"gateway","level":"info","msg":"request","fields":{"method":"GET","path":"/products/sku-21","status":200,"ms":4,"req":"r1309"}}
+{"id":"L70","time":"2026-12-24T09:30:46.179Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r132e"}}
+{"id":"L71","time":"2026-12-24T09:30:46.181Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":1,"status":502,"req":"r132e"}}
+{"id":"L72","time":"2026-12-24T09:30:46.359Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r132e"}}
+{"id":"L73","time":"2026-12-24T09:30:46.361Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":2,"status":502,"req":"r132e"}}
+{"id":"L74","time":"2026-12-24T09:30:46.399Z","service":"orders","level":"error","msg":"checkout failed","fields":{"customer":"c254","err":"payments: 502 card provider unavailable","req":"r132e"}}
+{"id":"L75","time":"2026-12-24T09:30:46.401Z","service":"gateway","level":"error","msg":"request failed","fields":{"method":"POST","path":"/checkout","status":502,"ms":302,"req":"r132e"}}
+{"id":"L76","time":"2026-12-24T09:30:48.230Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r1353"}}
+{"id":"L77","time":"2026-12-24T09:30:48.231Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":1,"status":502,"req":"r1353"}}
+{"id":"L78","time":"2026-12-24T09:30:48.410Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r1353"}}
+{"id":"L79","time":"2026-12-24T09:30:48.412Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":2,"status":502,"req":"r1353"}}
+{"id":"L80","time":"2026-12-24T09:30:48.449Z","service":"orders","level":"error","msg":"checkout failed","fields":{"customer":"c261","err":"payments: 502 card provider unavailable","req":"r1353"}}
+{"id":"L81","time":"2026-12-24T09:30:48.452Z","service":"gateway","level":"error","msg":"request failed","fields":{"method":"POST","path":"/checkout","status":502,"ms":302,"req":"r1353"}}
+{"id":"L82","time":"2026-12-24T09:30:50.300Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"332.68","ms":76,"req":"r1378"}}
+{"id":"L83","time":"2026-12-24T09:30:50.319Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c268","total":"332.68","req":"r1378"}}
+{"id":"L84","time":"2026-12-24T09:30:50.321Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r1378"}}
+{"id":"L85","time":"2026-12-24T09:30:52.249Z","service":"gateway","level":"info","msg":"request","fields":{"method":"GET","path":"/products/sku-25","status":200,"ms":4,"req":"r139d"}}
+{"id":"L86","time":"2026-12-24T09:30:54.379Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r13c2"}}
+{"id":"L87","time":"2026-12-24T09:30:54.381Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":1,"status":502,"req":"r13c2"}}
+{"id":"L88","time":"2026-12-24T09:30:54.559Z","service":"payments","level":"error","msg":"cardnet request failed","fields":{"err":"context deadline exceeded","ms":80,"req":"r13c2"}}
+{"id":"L89","time":"2026-12-24T09:30:54.562Z","service":"orders","level":"warn","msg":"charge attempt failed","fields":{"attempt":2,"status":502,"req":"r13c2"}}
+{"id":"L90","time":"2026-12-24T09:30:54.599Z","service":"orders","level":"error","msg":"checkout failed","fields":{"customer":"c282","err":"payments: 502 card provider unavailable","req":"r13c2"}}
+{"id":"L91","time":"2026-12-24T09:30:54.602Z","service":"gateway","level":"error","msg":"request failed","fields":{"method":"POST","path":"/checkout","status":502,"ms":302,"req":"r13c2"}}
+{"id":"L92","time":"2026-12-24T09:30:56.449Z","service":"payments","level":"info","msg":"charge captured","fields":{"amount":"371.89","ms":70,"req":"r13e7"}}
+{"id":"L93","time":"2026-12-24T09:30:56.469Z","service":"orders","level":"info","msg":"order placed","fields":{"customer":"c289","total":"371.89","req":"r13e7"}}
+{"id":"L94","time":"2026-12-24T09:30:56.471Z","service":"gateway","level":"info","msg":"request","fields":{"method":"POST","path":"/checkout","status":201,"ms":122,"req":"r13e7"}}

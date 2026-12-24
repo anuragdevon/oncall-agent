@@ -1,0 +1,40 @@
+{
+  "current": {
+    "gateway": {
+      "max_in_flight": "64",
+      "orders_timeout_ms": "5000"
+    },
+    "orders": {
+      "db_pool_size": "8",
+      "payments_max_attempts": "2",
+      "payments_timeout_ms": "1500"
+    },
+    "catalog-cache": {
+      "max_entries": "5000"
+    },
+    "payments": {
+      "cardnet_timeout_ms": "80",
+      "cardnet_pool_size": "32"
+    }
+  },
+  "changes": [
+    {
+      "id": "C1",
+      "time": "2026-12-21T10:12:40Z",
+      "service": "catalog-cache",
+      "key": "max_entries",
+      "old": "2000",
+      "new": "5000",
+      "author": "meera"
+    },
+    {
+      "id": "C2",
+      "time": "2026-12-24T09:30:28.000Z",
+      "service": "payments",
+      "key": "cardnet_timeout_ms",
+      "old": "800",
+      "new": "80",
+      "author": "rohit"
+    }
+  ]
+}
