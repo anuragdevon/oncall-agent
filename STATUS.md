@@ -11,7 +11,7 @@ Finished and committed locally. Nothing is pushed or published.
 
 | Item | State |
 |---|---|
-| Go code | Full `go test -race ./...` passes. Reliability review: 14 of 17 findings fixed, 3 listed under README "Known limits" |
+| Go code | Full `go test -race ./...` passes. Reliability review: 15 of 17 findings fixed, the other 2 are in README "Known limits". The smaller fixes (sleep, clock changes, retry-after, busy journal, Ctrl-C) have no dedicated tests yet |
 | Evals | Complete: Haiku x3, Sonnet x1, scale at 20 and 35 services. Audited; limits in `results/README.md` |
 | Web page | Real recordings in `web/data` (25). 100 of 100 checks pass, Chrome only |
 | Docs | README, `docs/case-study.md`, `docs/decisions.md`, scale experiment |
