@@ -80,3 +80,7 @@ go vet ./... && go test -race ./...                # tests
 ## More
 
 [Case study](docs/case-study.md) · [Decision log](docs/decisions.md) · [Design](docs/design/2026-12-24-oncall-agent.md)
+
+## Licence
+
+[MIT](LICENSE). The bundled fonts, Inter and JetBrains Mono, are under the SIL Open Font Licence (`web/fonts/`).

@@ -31,4 +31,4 @@ approve, and is scored against known answers. Portfolio project: every claim nee
 - No fix runs without a person's approval of that exact fix.
 - Log text is untrusted everywhere: prompt, terminal and page.
 - Claude Code login is for the owner's own local runs; anyone else needs `ANTHROPIC_API_KEY`.
-- Never push or publish until the user says so. Conventional Commits.
+- The repo is public: no private details in code, docs or recordings. Never push until the user says so. Conventional Commits.

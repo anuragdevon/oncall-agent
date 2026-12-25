@@ -7,7 +7,7 @@
 - `bin/` and `data/` (journal) are gitignored. Eval recordings come from `data/journal.db`, so don't delete it before exporting.
 
 ## Current state
-Finished and committed locally. Nothing is pushed or published.
+Finished. Public at https://github.com/anuragdevon/oncall-agent (MIT). The page is not hosted yet.
 
 | Item | State |
 |---|---|
@@ -21,8 +21,7 @@ Finished and committed locally. Nothing is pushed or published.
 - This Mac sleeps on battery and spoils long runs: prefix them with `caffeinate -i` and keep the lid open.
 
 ## Waiting on Anurag
-- [ ] Push to GitHub (public or private?) and choose a licence; there is none yet.
-- [ ] Where to host the page (suggested: auragika.com/oncall/).
+- [ ] Merge and deploy the auragika.com pull request that adds the page at `/oncall/`.
 
 ## Ideas next
 - Harder incidents with several plausible culprits; more held-out ones. Safari, Firefox and a real phone.

@@ -5,7 +5,7 @@ Approved by Anurag on 2026-12-24.
 ## Intent
 Given an alert, find the root cause of an incident, show the evidence and suggest a fix, with a
 measured accuracy score. It is a portfolio project: it must show backend reliability and agent
-engineering together, be explainable in an interview, and be easy to share.
+engineering together, and be easy to explain and share.
 
 ## Goals
 - An agent loop we own, in Go. The model only chooses the next step.
