@@ -32,3 +32,4 @@ approve, and is scored against known answers. Portfolio project: every claim nee
 - Log text is untrusted everywhere: prompt, terminal and page.
 - Claude Code login is for the owner's own local runs; anyone else needs `ANTHROPIC_API_KEY`.
 - The repo is public: no private details in code, docs or recordings. Never push until the user says so. Conventional Commits.
+- The hosted copy at auragika.com/oncall/ is generated: `node web/tools/build-site.mjs <auragika.com repo>`, then open a pull request there. Never edit the copy.

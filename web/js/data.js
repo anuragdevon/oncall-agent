@@ -1,9 +1,12 @@
 // Loads the index and recordings. Every failure becomes a sentence the page can show.
 import { normalise, BadRecording } from './recording.js';
 
+// The built site names an absolute folder, so the page also works at /oncall without the last slash.
+const DATA = new URL(document.querySelector('meta[name="data-base"]')?.content || 'data/', document.baseURI);
+
 async function json(path) {
   let res;
-  try { res = await fetch(new URL(`../data/${path}`, import.meta.url)); } catch { throw new BadRecording('The recording could not be downloaded. Check the connection and try again.'); }
+  try { res = await fetch(new URL(path, DATA)); } catch { throw new BadRecording('The recording could not be downloaded. Check the connection and try again.'); }
   if (!res.ok) throw new BadRecording(res.status === 404 ? 'This recording does not exist.' : `The recording could not be loaded (${res.status}).`);
   try { return await res.json(); } catch { throw new BadRecording('This recording is damaged and cannot be read.'); }
 }
