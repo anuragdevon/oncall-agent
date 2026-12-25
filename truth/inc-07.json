@@ -784,6 +784,14 @@
     "value": "1",
     "reason": "Lets payments work through its queue; bring retries back with backoff and a budget."
   },
+  "also_fixes": [
+    {
+      "kind": "set_config",
+      "service": "orders",
+      "key": "payments_max_attempts",
+      "value": "2"
+    }
+  ],
   "held_out": false,
   "story": "The card provider was slow for a few seconds and recovered. Orders retries each charge up to six times with no pause, so payments was left with several times its normal load, too slow to answer any of it in time. The retries kept it that way."
 }

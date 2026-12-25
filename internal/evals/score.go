@@ -4,6 +4,7 @@ package evals
 
 import (
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/anuragdevon/oncall-agent/internal/agentapi"
@@ -21,7 +22,7 @@ func Grade(r *agentapi.Report, t incident.Truth, seen map[string]bool) replay.Sc
 		Service:  sameService(r.Service, t.Service, t.Cause),
 		Cause:    r.Cause == t.Cause,
 		Evidence: evidenceHolds(r.Evidence, t.Evidence, seen),
-		Fix:      fixMatches(r.Fix, t.Fix),
+		Fix:      fixMatches(r.Fix, t),
 	}
 	s.Solved = s.Service && s.Cause && s.Evidence
 	return s
@@ -59,7 +60,11 @@ func evidenceHolds(cites []agentapi.Citation, groups [][]string, seen map[string
 	return true
 }
 
-func fixMatches(got, want incident.Fix) bool {
+func fixMatches(got incident.Fix, t incident.Truth) bool {
+	return sameFix(got, t.Fix) || slices.ContainsFunc(t.AlsoFixes, func(f incident.Fix) bool { return sameFix(got, f) })
+}
+
+func sameFix(got, want incident.Fix) bool {
 	if got.Kind != want.Kind {
 		return false
 	}

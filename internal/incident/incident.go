@@ -95,8 +95,10 @@ type Truth struct {
 	// Evidence holds groups of IDs. A report must cite at least one ID from every group.
 	Evidence [][]string `json:"evidence"`
 	Fix      Fix        `json:"fix"`
-	HeldOut  bool       `json:"held_out"`
-	Story    string     `json:"story"` // two or three plain sentences on what really happened
+	// AlsoFixes are other fixes shown to work on the live shop.
+	AlsoFixes []Fix  `json:"also_fixes,omitempty"`
+	HeldOut   bool   `json:"held_out"`
+	Story     string `json:"story"` // two or three plain sentences on what really happened
 }
 
 type FixKind string

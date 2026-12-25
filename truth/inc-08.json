@@ -411,6 +411,20 @@
     "value": "64",
     "reason": "Services behind the gateway have room; raise the limit in step with real capacity."
   },
+  "also_fixes": [
+    {
+      "kind": "set_config",
+      "service": "gateway",
+      "key": "max_in_flight",
+      "value": "24"
+    },
+    {
+      "kind": "set_config",
+      "service": "gateway",
+      "key": "max_in_flight",
+      "value": "32"
+    }
+  ],
   "held_out": true,
   "story": "A winter sale brought several times the usual number of shoppers. The gateway admits a fixed number of requests at once and turned the rest away. Everything behind it stayed fast."
 }

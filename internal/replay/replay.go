@@ -72,6 +72,7 @@ type ScalePoint struct {
 	Errors    int     `json:"errors"`
 	AvgTokens float64 `json:"avg_tokens"`
 	AvgMillis float64 `json:"avg_millis"`
+	AvgCost   float64 `json:"avg_cost"` // estimated US dollars, first trial only
 }
 
 type IndexEntry struct {
@@ -101,6 +102,7 @@ type EvalRow struct {
 	AvgSteps  float64 `json:"avg_steps"`
 	AvgTokens float64 `json:"avg_tokens"`
 	AvgMillis float64 `json:"avg_millis"`
+	AvgCost   float64 `json:"avg_cost"` // estimated US dollars, first trial only
 	// ByIncident: incident ID -> solved count.
 	ByIncident map[string]int `json:"by_incident"`
 }

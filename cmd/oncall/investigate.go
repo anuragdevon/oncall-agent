@@ -197,7 +197,7 @@ func approve(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("%s: %s\n", out.Status, clean(out.Note))
+	fmt.Println(clean(out.Note))
 	return nil
 }
 

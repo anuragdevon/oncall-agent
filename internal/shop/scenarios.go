@@ -87,6 +87,7 @@ type scenario struct {
 	cause    incident.Cause
 	heldOut  bool
 	fix      incident.Fix
+	also     []incident.Fix // other fixes that work
 	story    string
 	rule     rule
 	config   settings
@@ -285,6 +286,7 @@ var scenarios = []scenario{
 	{
 		id: "inc-07", name: "Six tries each", service: ordersName, cause: "retry_storm",
 		fix:   incident.Fix{Kind: incident.FixSetConfig, Service: ordersName, Key: "payments_max_attempts", Value: "1", Reason: "Lets payments work through its queue; bring retries back with backoff and a budget."},
+		also:  []incident.Fix{{Kind: incident.FixSetConfig, Service: ordersName, Key: "payments_max_attempts", Value: "2"}},
 		story: "The card provider was slow for a few seconds and recovered. Orders retries each charge up to six times with no pause, so payments was left with several times its normal load, too slow to answer any of it in time. The retries kept it that way.",
 		rule:  paymentsSlow, past: []incident.Deploy{pastOrders, pastCache}, pastCfg: []incident.ConfigChange{pastEntries},
 		config: settings{
@@ -309,7 +311,11 @@ var scenarios = []scenario{
 	},
 	{
 		id: "inc-08", name: "The sale worked too well", service: gatewayName, cause: "traffic_surge", heldOut: true,
-		fix:   incident.Fix{Kind: incident.FixSetConfig, Service: gatewayName, Key: "max_in_flight", Value: "64", Reason: "Services behind the gateway have room; raise the limit in step with real capacity."},
+		fix: incident.Fix{Kind: incident.FixSetConfig, Service: gatewayName, Key: "max_in_flight", Value: "64", Reason: "Services behind the gateway have room; raise the limit in step with real capacity."},
+		also: []incident.Fix{
+			{Kind: incident.FixSetConfig, Service: gatewayName, Key: "max_in_flight", Value: "24"},
+			{Kind: incident.FixSetConfig, Service: gatewayName, Key: "max_in_flight", Value: "32"},
+		},
 		story: "A winter sale brought several times the usual number of shoppers. The gateway admits a fixed number of requests at once and turned the rest away. Everything behind it stayed fast.",
 		rule:  gatewayErrors, past: []incident.Deploy{pastPayments, pastGateway}, pastCfg: []incident.ConfigChange{pastGwTimeout},
 		config: settings{

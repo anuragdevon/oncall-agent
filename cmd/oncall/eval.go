@@ -124,19 +124,26 @@ func readResults(list string) ([]evals.Result, error) {
 func report(_ context.Context, args []string) error {
 	fs := flag.NewFlagSet("report", flag.ExitOnError)
 	in := fs.String("in", "results/final.jsonl", "comma-separated results files")
+	root := fs.String("root", ".", "directory that holds incidents/ and truth/")
 	fs.Parse(args)
 	rs, err := readResults(*in)
 	if err != nil {
 		return err
 	}
-	fmt.Println("| Split | Model | System | Solved | 95% interval | Service | Cause | Evidence | Fix | Steps | Tokens | Seconds |")
-	fmt.Println("|---|---|---|---|---|---|---|---|---|---|---|---|")
+	cases, err := loadCases(*root, "all")
+	if err != nil {
+		return err
+	}
+	evals.RegradeFixes(rs, cases)
+	fmt.Println("| Split | Model | System | Incidents | Solved | Run-to-run interval | Service | Cause | Evidence | Fix | Steps | Tokens (cached included) | Est. cost, first run | Seconds |")
+	fmt.Println("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 	for _, r := range evals.Summarise(rs) {
 		lo, hi := evals.Wilson(r.Solved, r.Runs)
-		fmt.Printf("| %s | %s | %s | **%d of %d** | %.0f–%.0f%% | %d | %d | %d | %d | %.1f | %.0f | %.0f |\n",
-			strings.ReplaceAll(r.Split, "_", " "), r.Model, r.System, r.Solved, r.Runs, lo*100, hi*100,
-			r.Service, r.Cause, r.Evidence, r.Fix, r.AvgSteps, r.AvgTokens, r.AvgMillis/1000)
+		fmt.Printf("| %s | %s | %s | %d | **%d of %d** | %.0f–%.0f%% | %d | %d | %d | %d | %.1f | %.0f | $%.4f | %.0f |\n",
+			strings.ReplaceAll(r.Split, "_", " "), r.Model, r.System, len(r.ByIncident), r.Solved, r.Runs, lo*100, hi*100,
+			r.Service, r.Cause, r.Evidence, r.Fix, r.AvgSteps, r.AvgTokens, r.AvgCost, r.AvgMillis/1000)
 	}
+	fmt.Println("\nThe interval covers run-to-run variation on these incidents only. It says little about new incidents.")
 	return nil
 }
 
@@ -162,6 +169,7 @@ func export(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	evals.RegradeFixes(rs, cases)
 	byID := map[string]evals.Case{}
 	for _, c := range cases {
 		byID[c.Truth.ID] = c

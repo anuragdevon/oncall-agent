@@ -66,6 +66,6 @@ async function launch(port, profileDir) {
     };
     return page;
   }
-  return { send, newPage, close: () => { try { proc.kill(); } catch {} } };
+  return { send, newPage, close: () => { try { ws.close(); proc.kill('SIGKILL'); } catch {} } };
 }
 module.exports = { launch, sleep };

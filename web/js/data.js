@@ -29,10 +29,10 @@ export async function loadIndex() {
   }));
   const evals = (Array.isArray(raw.evals) ? raw.evals : []).filter((e) => e && n(e.runs) > 0).map((e) => ({
     system: String(e.system), model: String(e.model), split: String(e.split), runs: n(e.runs), solved: n(e.solved), service: n(e.service), cause: n(e.cause),
-    evidence: n(e.evidence), fix: n(e.fix), errors: n(e.errors), steps: n(e.avg_steps), tokens: n(e.avg_tokens), ms: n(e.avg_millis),
+    evidence: n(e.evidence), fix: n(e.fix), errors: n(e.errors), steps: n(e.avg_steps), tokens: n(e.avg_tokens), cost: n(e.avg_cost), ms: n(e.avg_millis),
     by: e.by_incident && typeof e.by_incident === 'object' ? e.by_incident : {},
   }));
-  const scale = (Array.isArray(raw.scale) ? raw.scale : []).filter((p) => p && n(p.runs) > 0 && n(p.services) > 0).map((p) => ({ system: String(p.system), services: n(p.services), runs: n(p.runs), solved: n(p.solved), tokens: n(p.avg_tokens) }));
+  const scale = (Array.isArray(raw.scale) ? raw.scale : []).filter((p) => p && n(p.runs) > 0 && n(p.services) > 0).map((p) => ({ system: String(p.system), services: n(p.services), runs: n(p.runs), solved: n(p.solved), tokens: n(p.avg_tokens), cost: n(p.avg_cost) }));
   return { sample, replays, evals, scale, failed: index.status === 'rejected', generated: Date.parse(raw.generated) || 0 };
 }
 

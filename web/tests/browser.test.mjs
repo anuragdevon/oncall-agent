@@ -12,12 +12,13 @@ const { launch, sleep } = createRequire(import.meta.url)('./cdp.cjs');
 const SCAN = readFileSync(new URL('./contrast-scan.js', import.meta.url), 'utf8');
 const INDEX = JSON.parse(readFileSync(new URL('../data/index.json', import.meta.url)));
 const FILES = INDEX.replays.map((r) => r.file);
+const HALVES = [0, 1].map((k) => FILES.filter((_, i) => i % 2 === k)); // two pages per size, so the walk stays quick
 const STORY = FILES.find((f) => /"kind": *"crash"/.test(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'))) || FILES[0];
 const dir = mkdtempSync(join(tmpdir(), 'oncall-web-'));
 let site, port = 9500 + Math.floor(Math.random() * 300);
 const open = [];
 before(async () => { site = await serve(); });
-after(() => { open.forEach((b) => b.close()); site.server.close(); setTimeout(() => rmSync(dir, { recursive: true, force: true }), 300); });
+after(() => { open.forEach((b) => b.close()); site.server.close(); site.server.closeAllConnections(); setTimeout(() => rmSync(dir, { recursive: true, force: true }), 300); });
 
 async function page(w, h, { theme = 'dark', reduced = false, hash = '', url = site.url } = {}) {
   const n = port++, b = await launch(n, join(dir, String(n)));
@@ -47,16 +48,16 @@ async function clean(p) {
 function same(a, b, msg) { if (a === b) return; let i = 0; while (a[i] === b[i]) i++; assert.fail(`${msg}: "${a.slice(Math.max(0, i - 60), i + 60)}" but expected "${b.slice(Math.max(0, i - 60), i + 60)}"`); }
 const seekAll = (f) => `(() => { const r = document.querySelector('.theatre').replay; r.seek(r.stops[${f}].rest); return r.state().kind; })()`;
 
-test('the page, in every size and theme', { concurrency: 6 }, async (t) => {
+test('the page, in every size and theme', { concurrency: 8 }, async (t) => {
   const sizes = [[375, 812], [768, 1024], [1280, 800], [1600, 1000]];
-  await Promise.all(sizes.flatMap(([w, h]) => ['dark', 'light'].map((theme) => t.test(`${w} px, ${theme}`, async () => {
+  await Promise.all(sizes.flatMap(([w, h]) => ['dark', 'light'].flatMap((theme) => (w === 1600 ? [[STORY]] : HALVES).map((files, k) => t.test(`${w} px, ${theme}, part ${k + 1}`, async () => {
     const p = await page(w, h, { theme });
     await p.waitFor("document.querySelector('.pick, .empty')");
     for (const sel of ['.hero', '#investigations', '#how-loop', '#how-journal', '#how-evidence', '#how-approval', '#how-scoring', '#results', '.res-grid', '.foot']) {
       if (!(await p.eval(`(() => { const e = document.querySelector('${sel}'); e?.scrollIntoView({ behavior: 'instant', block: 'center' }); return !!e; })()`))) continue;
       await sleep(120); await look(p, sel);
     }
-    for (const f of w === 1600 ? [STORY] : FILES) {
+    for (const f of files) {
       await p.eval(`location.hash = '#/replay/${f}?step=0'`); await p.waitFor(`location.hash.includes('${f}') && document.querySelector('.theatre')?.replay && !document.querySelector('.theatre').replay.playing()`);
       const n = await p.eval("document.querySelector('.theatre').replay.stops.length");
       for (let i = 0; i < n; i++) { const kind = await p.eval(seekAll(i)); await sleep(30); await look(p, `${f} stop ${i} (${kind})`); }
@@ -66,7 +67,7 @@ test('the page, in every size and theme', { concurrency: 6 }, async (t) => {
     await p.eval("location.hash = '#/tour'"); await p.waitFor("!!document.querySelector('.tour')?.tour");
     for (let i = 0; i < 7; i++) { await p.eval(`document.querySelector('.tour').tour.go(${i})`); await sleep(60); await look(p, `tour ${i}`); }
     await clean(p);
-  }))));
+  })))));
 });
 
 // Everything that is on screen, minus the things that only carry motion.

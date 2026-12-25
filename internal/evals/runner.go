@@ -13,6 +13,7 @@ import (
 
 	"github.com/anuragdevon/oncall-agent/internal/agentapi"
 	"github.com/anuragdevon/oncall-agent/internal/incident"
+	mdl "github.com/anuragdevon/oncall-agent/internal/model"
 	"github.com/anuragdevon/oncall-agent/internal/replay"
 )
 
@@ -215,6 +216,8 @@ func Summarise(rs []Result) []replay.EvalRow {
 	for _, e := range rows {
 		n := float64(e.Runs)
 		e.AvgSteps, e.AvgTokens, e.AvgMillis = e.AvgSteps/n, e.AvgTokens/n, e.AvgMillis/n
+		held := e.Split == "held_out"
+		e.AvgCost = firstCost(rs, e.System, e.Model, &held)
 		out = append(out, *e)
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -228,6 +231,36 @@ func Summarise(rs []Result) []replay.EvalRow {
 		return a.System < b.System
 	})
 	return out
+}
+
+// firstCost averages the estimated cost of first trials, as reported by the model adapter. The baseline
+// is priced without the prompt cache: Claude Code pays extra to cache every prompt, which helps the
+// agent's many calls and would only make a single call look dearer than it need be.
+func firstCost(rs []Result, system, model string, heldOut *bool) float64 {
+	sum, n := 0.0, 0
+	for _, r := range rs {
+		if r.System == system && r.Model == model && r.Trial == 1 && (heldOut == nil || r.HeldOut == *heldOut) {
+			cost := r.Usage.EstimatedCostUSD
+			if system == "baseline" {
+				cost = mdl.PlainCost(model, r.Usage.InputTokens, r.Usage.OutputTokens)
+			}
+			sum += cost
+			n++
+		}
+	}
+	return sum / float64(max(n, 1))
+}
+
+// RegradeFixes marks the stored reports' fixes against the current answer key. Stored scores stay as
+// they were; see results/README.md for the one change made to the key after the runs.
+func RegradeFixes(rs []Result, cases []Case) {
+	for i, r := range rs {
+		for _, c := range cases {
+			if c.Truth.ID == r.IncidentID && r.Report != nil {
+				rs[i].Score.Fix = fixMatches(r.Report.Fix, c.Truth)
+			}
+		}
+	}
 }
 
 // ScalePoints totals each system over every incident, for a system of the given size.
@@ -248,6 +281,7 @@ func ScalePoints(rs []Result, model string, services int) []replay.ScalePoint {
 		if p.Runs > 0 {
 			p.AvgTokens /= float64(p.Runs)
 			p.AvgMillis /= float64(p.Runs)
+			p.AvgCost = firstCost(rs, sys, model, nil)
 			out = append(out, p)
 		}
 	}

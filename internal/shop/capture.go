@@ -157,7 +157,7 @@ func TruthFor(id string, snap *incident.Snapshot) (*incident.Truth, error) {
 // truthFor names the evidence in a snapshot of the scenario. It fails if any of it is missing.
 func (sc *scenario) truthFor(snap *incident.Snapshot) (*incident.Truth, error) {
 	t := &incident.Truth{
-		ID: sc.id, Name: sc.name, Service: sc.service, Cause: sc.cause, Fix: sc.fix,
+		ID: sc.id, Name: sc.name, Service: sc.service, Cause: sc.cause, Fix: sc.fix, AlsoFixes: sc.also,
 		HeldOut: sc.heldOut, Story: sc.story, Evidence: sc.evidence(view{snap}),
 	}
 	present := map[string]bool{}

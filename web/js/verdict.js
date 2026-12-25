@@ -6,7 +6,7 @@ import { describe } from './recording.js';
 function headline(rec) {
   const s = rec.score, r = rec.report;
   if (!r) return ['No answer', 'The run ended without a report, so it counts as unsolved.'];
-  if (s.solved) return ['Solved', r.cause === 'no_fault' ? 'It recognised a false alarm and left the system alone.' : 'Right service, right cause, and the evidence holds up.'];
+  if (s.solved) return ['Solved', r.cause === 'no_fault' ? 'It recognised a false alarm and left the system alone.' : 'Right service, right cause, and real, relevant evidence cited.'];
   const miss = [!s.service && 'the wrong service', !s.cause && 'the wrong cause', !s.evidence && 'evidence that does not cover what happened'].filter(Boolean);
   return ['Not solved', miss.length ? `The answer has ${miss.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : 'The scorer marked this run as unsolved.'];
 }

@@ -209,6 +209,11 @@ func statusError(res *http.Response, body []byte) error {
 // USD per million tokens, from the official pricing page on 2026-12-24.
 type price struct{ in, write, read, out float64 }
 
+// PlainCost is the list price of one call that doesn't use the prompt cache.
+func PlainCost(model string, in, out int) float64 {
+	return estimateCost(model, apiUsage{Input: in, Output: out})
+}
+
 func estimateCost(model string, u apiUsage) float64 {
 	var p price
 	switch model {

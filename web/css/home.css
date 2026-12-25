@@ -85,7 +85,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .pick-meta small { display: block; }
 
 .res-scale { margin-top: 52px; } .res-scale h3 { font-size: 1.2rem; letter-spacing: -.02em; }
-.scale-plot { height: 260px; margin-top: 18px; } .scale-plot svg { display: block; width: 100%; height: 260px; fill: none; stroke: none; }
+.scale-plot { height: 230px; margin-top: 18px; } .scale-plot svg { display: block; width: 100%; height: 230px; fill: none; stroke: none; }
 .res-scale th:first-child { text-align: left; }
 .scale-grid { stroke: var(--line); stroke-width: 1; } .scale-axis { fill: var(--text-3); font: 500 12px var(--mono, monospace); }
 .scale-cross { stroke: var(--text-3); stroke-dasharray: 3 4; }
@@ -94,3 +94,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .scale-sys.is-baseline path { stroke: var(--text-2); } .scale-sys.is-baseline circle { fill: var(--text-2); }
 .scale-name { fill: var(--text); font-size: 13px; font-weight: 650; }
 .scale-tip { min-height: 1.5em; color: var(--text-2); font-size: .82rem; overflow-wrap: anywhere; }
+.scale-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px 40px; margin-top: 18px; }
+.scale-fig { margin: 0; min-width: 0; } .scale-fig figcaption { color: var(--text-2); font-size: .9rem; font-weight: 600; } .scale-fig .scale-plot { margin-top: 8px; }
+.res-card .res-table tbody th { white-space: normal; padding-right: 8px; } .res-card .res-table td { white-space: nowrap; }
+@media (max-width: 480px) { .res-card .res-table td, .res-card .res-table thead th { padding-left: 8px; } }
